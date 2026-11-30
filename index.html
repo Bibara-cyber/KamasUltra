@@ -607,7 +607,6 @@
         </label>
         <div class="suggest" id="ivSuggest"></div>
       </div>
-      <div class="actions" style="margin:10px 0 0"><button type="button" tabindex="-1" class="btn-s alt" data-recipe-for="ivName" title="Copie la commande à coller dans le chat du jeu">💬 Recette en jeu</button></div>
       <div class="msg" id="ivMsg" style="margin-bottom:0"></div>
       <div class="item-head" id="ivHead"></div>
     </div>
@@ -1752,22 +1751,6 @@
     copyText(name).then(function () {
       b.textContent = '✓'; b.classList.add('ok');
       setTimeout(function () { b.textContent = '📋'; b.classList.remove('ok'); }, 1200);
-    });
-  }, true);
-
-  // Commande de recette à coller dans le chat du jeu : [Recette : Nom de l'objet]
-  document.addEventListener('click', function (ev) {
-    var b = ev.target.closest ? ev.target.closest('[data-recipe],[data-recipe-for]') : null;
-    if (!b) return;
-    ev.preventDefault(); ev.stopPropagation();
-    var name = b.dataset.recipe;
-    if (name == null && b.dataset.recipeFor) { var inp = document.getElementById(b.dataset.recipeFor); name = inp ? inp.value : ''; }
-    name = String(name || '').trim();
-    var old = b.dataset.lbl || b.textContent; b.dataset.lbl = old;
-    if (!name) { b.textContent = 'Choisis d\'abord un item'; setTimeout(function () { b.textContent = old; }, 1500); return; }
-    copyText('[Recette : ' + name + ']').then(function () {
-      b.textContent = '✓ Copié : colle-le dans le chat';
-      setTimeout(function () { b.textContent = old; }, 1800);
     });
   }, true);
 
@@ -3343,7 +3326,6 @@
         '<button data-at="plus" aria-label="Plus">+</button></div>' +
         '<button class="at-x" data-at="del" aria-label="Retirer">✕</button>' +
         '<div class="at-act"><button class="btn-s" data-at="crafted">✓ Crafté</button>' +
-        '<button type="button" class="btn-s alt" data-recipe="' + esc(it.name || '') + '" title="Copie la commande à coller dans le chat du jeu">💬 Recette</button>' +
         (n > 1 ? '<button class="btn-s alt" data-at="craftedall">✓ Tout crafté (' + n + ')</button>' : '') + '</div></div>';
     }).join('');
 
