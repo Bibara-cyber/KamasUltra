@@ -376,8 +376,8 @@
   /* ===== Poste de travail (PC) : Atelier | Inventaire | Forgemagie + HDV sur le même écran ===== */
   body.wide main { max-width: none; padding: 14px 18px 18px; }
   .ws { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(380px, 1fr); gap: 16px; align-items: start; }
-  .ws-col { position: relative; min-width: 0; max-height: calc(100vh - var(--hh, 57px) - 110px); overflow-y: auto; padding: 2px 6px 2px 2px; }
-  .ws-right { display: flex; flex-direction: column; gap: 14px; max-height: none; overflow: visible; height: calc(100vh - var(--hh, 57px) - 110px); padding: 0; }
+  .ws-col { position: relative; min-width: 0; max-height: calc(100vh / var(--z, 1) - var(--hh, 57px) - 110px); overflow-y: auto; padding: 2px 6px 2px 2px; }
+  .ws-right { display: flex; flex-direction: column; gap: 14px; max-height: none; overflow: visible; height: calc(100vh / var(--z, 1) - var(--hh, 57px) - 110px); padding: 0; }
   .ws-right .ws-box { overflow-y: auto; min-height: 0; padding: 4px 6px 4px 4px; }
   #wsFm { flex: 0 1 auto; max-height: 62%; }
   #wsHdv { flex: 1 1 0; }
@@ -437,7 +437,7 @@
   [data-drop].can { outline: 2px dashed var(--sc); outline-offset: 3px; border-radius: 14px; }
   [data-drop].can::before { content: '⬇ Dépose ici'; position: sticky; top: 0; display: block; z-index: 5; text-align: center; padding: 6px; margin-bottom: 8px; border-radius: 10px; background: var(--sc); color: #fff; font-weight: 700; font-size: 14px; pointer-events: none; }
   [data-drop].hot { outline-style: solid; background: color-mix(in srgb, var(--sc) 14%, transparent); }
-  #poste .ws-col { max-height: calc(100vh - var(--hh, 57px) - 110px); overflow-y: auto; }
+  #poste .ws-col { max-height: calc(100vh / var(--z, 1) - var(--hh, 57px) - 110px); overflow-y: auto; }
   #hdv .dh { display: none; }
   #hdvInfo { display: none; }
   .cr-grid { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.1fr); gap: 28px; align-items: start; }
@@ -445,6 +445,37 @@
   #investissements > h2 { display: none; }
   .ws-col.pn { max-height: none; overflow: visible; }
   #calculateurs > h2 { display: none; }
+  /* Grands écrans 16/9 : 1440p (≈ 2560 px) → zoom 1,3 ; 4K → zoom 2 ; la mise en page reste celle du 1080p */
+  @media (min-width: 2200px) { html { --z: 1.3; zoom: 1.3; } }
+  @media (min-width: 3200px) { html { --z: 2; zoom: 2; } }
+  /* Pages simples : on utilise la largeur disponible */
+  main:has(#dashboard.active), main:has(#hdv.active), main:has(#iv-flip.active) { max-width: 1320px; }
+  #dashboard > .pn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  #dashboard > .pn > .ws-h { grid-column: 1 / -1; margin-bottom: 0; }
+  #dashboard > .pn > .iv-sec { margin: 0; }
+  #iv-flip > .pn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  #iv-flip > .pn > .ws-h, #iv-flip > .pn > .iv-sec:first-of-type { grid-column: 1 / -1; }
+  #iv-flip > .pn > .iv-sec { margin: 0; }
+  #hdvList { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 14px; align-items: start; }
+  #hdvList > .soon { grid-column: 1 / -1; }
+  #hdvList .hdv-item { margin: 0; }
+  @media (max-width: 1000px) { #dashboard > .pn, #iv-flip > .pn { grid-template-columns: 1fr; } }
+  /* Craft : coût, quantité et boutons toujours visibles en bas du panneau */
+  #ivRes { position: sticky; bottom: -14px; z-index: 4; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin: 0; padding: 10px 14px; background: #1b1c20; box-shadow: 0 -10px 18px rgba(0,0,0,.55); }
+  #ivRes .section-title, #ivRes > .opt, #ivRes .opt { display: none; }
+  #ivRes .result, #ivRes .at-add, #ivRes .actions { margin: 0; }
+  #ivRes .result .card { padding: 6px 12px; }
+  #ivRes .at-add { flex: none; width: 90px; display: block; }
+  #ivRes .at-add .field, #ivRes .at-add .input-wrap { width: 100%; }
+  #ivRes .actions { flex: 1 1 auto; }
+  #ivRes .msg { flex: 1 1 100%; margin: 0; }
+  #ivRes .msg:empty { display: none; }
+  /* Parchemins : saisie en haut, résultats en bas à gauche, mémo en bas à droite */
+  .pgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
+  .pgrid .psec { margin-top: 0; }
+  .pcol { display: grid; gap: 24px; min-width: 0; }
+  #calc-parchemins > .ptable { max-width: 900px; }
+  @media (max-width: 1000px) { .pgrid { grid-template-columns: 1fr; } }
   @keyframes wsflash { 0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,.55); } 30% { box-shadow: 0 0 0 6px var(--sc), 0 0 28px var(--sc); } }
   .ws-col.flash { animation: wsflash 1.1s ease-out 1; }
   #wsAt { position: sticky; top: calc(var(--hh, 57px) + 14px); }
@@ -581,7 +612,7 @@
       </div>
     </div>
 
-    <div class="iv-sec">
+    <div class="iv-sec" id="ivRes">
       <div class="section-title">Résultat</div>
       <div class="result">
         <div class="card"><div class="k">Coût de craft</div><div class="v" id="ivNet">–</div></div>
@@ -909,6 +940,7 @@
       </div>
 
 
+      <div class="pgrid"><div class="pcol">
       <div class="psec" style="--pc:#d9a441">
         <h3 class="psec-h">🐉 Avitons</h3>
         <div class="section-title">👑 Top rentabilité</div>
@@ -926,6 +958,7 @@
       </div>
 
 
+      </div>
       <div class="psec" style="--pc:#9b7fd6">
         <h3 class="psec-h">📜 Mémo – Parchotage 100</h3>
         <div class="section-title">Chemin optimal par caractéristique</div>
@@ -945,6 +978,7 @@
         </div>
         <div class="section-title" style="margin-top:18px">Coût en kamas (prix du tableau, avitons seulement)</div>
         <div class="ptable" id="pMemoCost"></div>
+      </div>
       </div>
     </div><!-- /calc-parchemins -->
 
@@ -1074,7 +1108,8 @@
     var id = cur ? cur.id : '';
     var pane = document.querySelector('.ivpane.active');
     var inFlow = id === 'investissements' || id === 'poste';
-    document.body.classList.toggle('wide', id === 'poste' || (id === 'investissements' && !!pane && pane.id === 'iv-craft'));
+    var ccw = document.querySelector('.calc.active');
+    document.body.classList.toggle('wide', id === 'poste' || (id === 'investissements' && !!pane && pane.id === 'iv-craft') || (id === 'calculateurs' && !!ccw && ccw.id === 'calc-parchemins'));
     var inv = 0, listed = 0, at = 0;
     try {
       hdvEntries().forEach(function (e) { if (isInv(e)) inv++; else if (isListed(e) && !e.it.sale) listed++; });
@@ -2097,6 +2132,8 @@
   } catch (e) {}
 
   // ---------- Captures du jet d'objet : prises en jeu, collées ici, stockées dans ce navigateur ----------
+  // Facteur de zoom automatique des grands écrans (voir CSS) : les coordonnées de la souris sont en pixels écran
+  function kuZoom() { var z = parseFloat(getComputedStyle(document.documentElement).zoom); return z > 0 ? z : 1; }
   var SHOT_PFX = 'ku_shot_', shotIdx = null, shotTarget = null;
   function shotKey(k, id) { return SHOT_PFX + k + '_' + id; }
   function shotIndex() {
@@ -2189,9 +2226,11 @@
   shotTip.id = 'shotTip'; shotTip.hidden = true; document.body.appendChild(shotTip);
   function shotTipHide() { shotTip.hidden = true; shotTipFor = null; }
   function shotTipPlace(x, y) {
+    var z = kuZoom(), iw = window.innerWidth / z, ih = window.innerHeight / z;
+    x /= z; y /= z;
     var w = shotTip.offsetWidth, h = shotTip.offsetHeight;
-    var l = x + 18; if (l + w > window.innerWidth - 8) l = Math.max(8, x - 18 - w);
-    var t = Math.max(8, Math.min(y - 16, window.innerHeight - h - 8));
+    var l = x + 18; if (l + w > iw - 8) l = Math.max(8, x - 18 - w);
+    var t = Math.max(8, Math.min(y - 16, ih - h - 8));
     shotTip.style.left = l + 'px'; shotTip.style.top = t + 'px';
   }
   (function () {
@@ -2840,7 +2879,7 @@
     dragMove(x, y);
   }
   function dragMove(x, y) {
-    drag.ghost.style.left = x + 'px'; drag.ghost.style.top = y + 'px';
+    var z = kuZoom(); drag.ghost.style.left = (x / z) + 'px'; drag.ghost.style.top = (y / z) + 'px';
     var z = dropAt(x, y);
     document.querySelectorAll('[data-drop].hot').forEach(function (n) { if (n !== z) n.classList.remove('hot'); });
     if (z) z.classList.add('hot');
