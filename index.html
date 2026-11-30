@@ -439,6 +439,14 @@
   [data-drop].hot { outline-style: solid; background: color-mix(in srgb, var(--sc) 14%, transparent); }
   #poste .ws-col { max-height: calc(100vh - var(--hh, 57px) - 110px); overflow-y: auto; }
   #hdv .dh { display: none; }
+  .ws-stack { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+  #wsSell { --sc: #5cb85c; }
+  .sell-zone { display: flex; align-items: center; justify-content: center; min-height: 80px; border: 2px dashed color-mix(in srgb, var(--sc) 60%, transparent); border-radius: 12px; color: var(--muted); font-size: 14px; text-align: center; padding: 10px; }
+  /* Parchemins : tableau des prix bien visible */
+  #pPrices { --sc: #4e97c0; max-width: 940px; margin-bottom: 10px; }
+  #pPrices .ptable { max-width: none; }
+  #pPrices input { background: #2a2c32; border: 1px solid #454953; }
+  #pPrices input:focus { border-color: var(--sc); }
   #hdvInfo { display: none; }
   .cr-grid { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.1fr); gap: 28px; align-items: start; }
   #wsCr { --sc: #d6a23a; min-width: 0; }
@@ -580,7 +588,7 @@
         </label>
         <div class="suggest" id="ivSuggest"></div>
       </div>
-      <div class="actions" style="margin:10px 0 0"><button type="button" class="btn-s alt" data-recipe-for="ivName" title="Copie la commande à coller dans le chat du jeu">💬 Recette en jeu</button></div>
+      <div class="actions" style="margin:10px 0 0"><button type="button" tabindex="-1" class="btn-s alt" data-recipe-for="ivName" title="Copie la commande à coller dans le chat du jeu">💬 Recette en jeu</button></div>
       <div class="msg" id="ivMsg" style="margin-bottom:0"></div>
       <div class="item-head" id="ivHead"></div>
     </div>
@@ -683,7 +691,7 @@
 
   <section id="inventaire">
     <h2>Inventaire 📦</h2>
-    <p class="opt" style="margin-top:0">Glisse un objet vers 🪄 Forgemagie (à droite). Un simple clic ouvre aussi un menu : forgemagie, mise en vente, suppression.</p>
+    <p class="opt" style="margin-top:0">Glisse un objet vers 🪄 Forgemagie ou 🏷️ Mettre en vente (à droite). Un simple clic ouvre aussi un menu.</p>
     <div class="msg" id="invMsg"></div>
     <div id="hdvInv"></div>
   </section>
@@ -693,8 +701,14 @@
     <div class="ws-col" id="wsInv" data-drop="inv">
       <h3 class="ws-h">📦 Inventaire <span class="cnt" id="cntInv"></span></h3>
     </div>
-    <div class="ws-col" id="wsFm" data-drop="fm">
-      <h3 class="ws-h">🪄 Forgemagie</h3>
+    <div class="ws-stack">
+      <div class="ws-col" id="wsFm" data-drop="fm">
+        <h3 class="ws-h">🪄 Forgemagie</h3>
+      </div>
+      <div class="ws-col" id="wsSell" data-drop="hdv">
+        <h3 class="ws-h">🏷️ Mettre en vente</h3>
+        <div class="sell-zone">⬇ Glisse ici un objet de l'Inventaire : il ira dans l'Hôtel de vente</div>
+      </div>
     </div>
   </div>
 </section>
@@ -1075,6 +1089,12 @@
       if (sec && h2) panelize(sec, h2.textContent.trim(), x[1], true);
     });
     panelize(q('iv-flip'), '🔁 Achat-revente', '#b48ad0', false);
+    (function () {
+      var pc = q('pTable').closest('.ptable'), ttl = pc.previousElementSibling, pn = document.createElement('div'), h = document.createElement('h3');
+      pn.className = 'ws-col pn'; pn.id = 'pPrices'; h.className = 'ws-h'; h.textContent = '💰 Prix HDV'; pn.appendChild(h);
+      pc.parentNode.insertBefore(pn, ttl); pn.appendChild(pc);
+      if (ttl && ttl.classList.contains('section-title')) ttl.parentNode.removeChild(ttl);
+    })();
     ['atelier', 'inventaire'].forEach(function (id) { var n = q(id); if (n && n.parentNode) n.parentNode.removeChild(n); });
   })();
   var TAX = 0.02; // taxe de mise en vente
@@ -1623,8 +1643,8 @@
     iv.rows.forEach(function (r, i) {
       h += '<tr>' +
         '<td><div class="rname">' + imgTag(r.icon, 'ri') +
-        '<input type="text" data-i="' + i + '" data-f="name" placeholder="Ressource" value="' + esc(r.name) + '" style="min-width:110px">' + copyBtn('') + '</div></td>' +
-        '<td><input type="text" data-num inputmode="decimal" min="0" step="any" data-i="' + i + '" data-f="qty" placeholder="0" value="' + esc(fmtField(r.qty)) + '" style="min-width:64px"></td>' +
+        '<input type="text" tabindex="-1" data-i="' + i + '" data-f="name" placeholder="Ressource" value="' + esc(r.name) + '" style="min-width:110px">' + copyBtn('').replace('<button', '<button tabindex="-1"') + '</div></td>' +
+        '<td><input type="text" tabindex="-1" data-num inputmode="decimal" min="0" step="any" data-i="' + i + '" data-f="qty" placeholder="0" value="' + esc(fmtField(r.qty)) + '" style="min-width:64px"></td>' +
         '<td><input type="text" data-num inputmode="decimal" min="0" step="any" data-i="' + i + '" data-f="price" placeholder="0" value="' + esc(fmtField(r.price)) + '"></td>' +
         '</tr>';
     });
@@ -2841,7 +2861,7 @@
   });
 
   // Glisser-déposer : objet d'inventaire -> Forgemagie / HDV ; objet de l'atelier ou de l'HDV (poignée ⠿) -> Inventaire
-  var DROPS = { tile: ['fm'], at: ['inv'] };
+  var DROPS = { tile: ['fm', 'hdv'], at: ['inv'] };
   var drag = null;
   function dropAt(x, y) {
     var el = document.elementFromPoint(x, y);
