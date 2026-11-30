@@ -192,16 +192,10 @@
   .saved-item .n { font-weight: 600; }
   .saved-item .s { font-size: 13px; color: var(--muted); }
   .saved-item .b { display: flex; gap: 8px; }
-  #flowbar { display: none; position: sticky; top: var(--hh, 57px); z-index: 9; gap: 6px; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
-  #flowbar.on { display: flex; }
   #calcbar { display: none; position: sticky; top: var(--hh, 57px); z-index: 9; gap: 6px; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--border); overflow-x: auto; white-space: nowrap; }
   #calcbar.on { display: flex; }
   #calcbar button { flex: none; padding: 8px 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--field); color: var(--text); font-size: 14px; cursor: pointer; }
   #calcbar button.cur { border-color: var(--accent); background: rgba(74,144,194,.18); color: var(--accent); font-weight: 700; }
-  #flowbar button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); color: var(--text); font-size: 12px; line-height: 1.2; cursor: pointer; position: relative; }
-  #flowbar button .fi { font-size: 18px; }
-  #flowbar button.cur { border-color: var(--accent); background: rgba(74,144,194,.18); color: var(--accent); font-weight: 700; }
-  #flowbar .fb { position: absolute; top: -6px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-sizing: border-box; }
   .navlinks { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
   .atpane { display: none; }
   .atpane.active { display: block; }
@@ -346,9 +340,142 @@
   #calc-montures { --pc: #5cb85c; } #calc-montures::before { content: '🐎 Montures'; }
   #calc-runes .card, #calc-transc .card, #calc-alliances .card, #calc-montures .card { border-left-color: var(--pc); }
   #calc-runes .card .k, #calc-transc .card .k, #calc-alliances .card .k, #calc-montures .card .k { color: var(--pc); }
+
+  /* ===== Inventaire en grille + glisser-déposer ===== */
+  .inv-zones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .dz { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px; border: 2px dashed var(--zc); border-radius: 14px; background: rgba(255,255,255,.03); text-align: center; transition: transform .12s, background .12s; }
+  .dz .dzi { font-size: 28px; line-height: 1; }
+  .dz b { color: var(--zc); font-size: 16px; }
+  .dz small { color: var(--muted); font-size: 12px; }
+  .dz-fm { --zc: #e0813a; } .dz-hdv { --zc: #5cb85c; }
+  .dz.hot { border-style: solid; background: color-mix(in srgb, var(--zc) 22%, transparent); transform: scale(1.04); }
+  .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; padding: 12px; border: 1px solid var(--border); border-left: 5px solid var(--sc); border-radius: 14px; background: var(--panel); }
+  .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 8px; border: 1px solid var(--border); border-radius: 12px; background: #2a2c31; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 0; }
+  .tile:hover { border-color: var(--sc); background: #30333a; }
+  .tile.dragging { opacity: .35; }
+  .tile img.ti { width: 52px; height: 52px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+  .tile .tph { font-size: 38px; line-height: 52px; }
+  .tile .tn { font-size: 12px; font-weight: 600; text-align: center; line-height: 1.2; width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tile .tc { font-size: 11px; color: var(--muted); }
+  .tile .tb { position: absolute; top: 4px; right: 4px; font-size: 11px; padding: 1px 5px; border-radius: 8px; background: #e0813a; color: #fff; font-weight: 700; }
+  .tile.ghost { position: fixed; z-index: 1000; pointer-events: none; width: 92px; opacity: .92; transform: translate(-50%, -60%) scale(1.08); box-shadow: 0 10px 28px rgba(0,0,0,.55); border-color: var(--sc); }
+  #dlg { position: fixed; inset: 0; z-index: 900; display: flex; align-items: flex-end; justify-content: center; }
+  #dlg[hidden] { display: none; }
+  #dlg .dlg-bg { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+  #dlg .dlg-box { position: relative; width: min(480px, 100%); max-height: 92vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-top: 5px solid var(--dc, var(--accent)); border-radius: 18px 18px 0 0; padding: 18px 16px 22px; }
+  @media (min-width: 640px) { #dlg { align-items: center; } #dlg .dlg-box { border-radius: 18px; } }
+  #dlg .dlg-x { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 17px; background: var(--field); color: var(--text); font-size: 16px; cursor: pointer; }
+  #dlg .dlg-h { margin: 0 40px 12px 0; font-size: 20px; color: var(--dc, var(--accent)); }
+  #dlg .dlg-item { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-weight: 700; font-size: 17px; }
+  #dlg .dlg-item img { width: 48px; height: 48px; object-fit: contain; background: var(--field); border-radius: 10px; padding: 4px; }
+  #dlg .dlg-sum { font-size: 14px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+  #dlg .dlg-choice { display: grid; gap: 10px; margin-top: 6px; }
+  #dlg .dlg-choice .btn-s { padding: 14px; font-size: 16px; text-align: left; }
+  body.dlg-open { overflow: hidden; }
+
+  /* ===== Poste de travail (PC) : Atelier | Inventaire | Forgemagie + HDV sur le même écran ===== */
+  body.wide main { max-width: none; padding: 14px 18px 18px; }
+  .ws { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(380px, 1fr); gap: 16px; align-items: start; }
+  .ws-col { position: relative; min-width: 0; max-height: calc(100vh - var(--hh, 57px) - 110px); overflow-y: auto; padding: 2px 6px 2px 2px; }
+  .ws-right { display: flex; flex-direction: column; gap: 14px; max-height: none; overflow: visible; height: calc(100vh - var(--hh, 57px) - 110px); padding: 0; }
+  .ws-right .ws-box { overflow-y: auto; min-height: 0; padding: 4px 6px 4px 4px; }
+  #wsFm { flex: 0 1 auto; max-height: 62%; }
+  #wsHdv { flex: 1 1 0; }
+  #wsFm .fm-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  #wsFm .fm-in .input-wrap, #wsFm .fm-in input, #wsFm .fm-in select { min-width: 0; max-width: 100%; }
+  #wsFm .fm-in > * { grid-column: 1 / -1; }
+  #wsFm .fm-in > label.field:nth-of-type(1), #wsFm .fm-in > label.field:nth-of-type(2) { grid-column: auto; }
+  #wsFm .iv-sec { padding: 10px 12px; margin-bottom: 10px; }
+  #wsFm #fmHint { display: none; }
+  #wsFm .iv-sec:not(.fm-in) > .section-title { display: none; }
+  #wsFm .iv-sec:not(.fm-in) .result { display: flex; gap: 10px; flex-wrap: wrap; }
+  #wsFm .iv-sec:not(.fm-in) .actions { margin-top: 10px; }
+  #wsFm .fm-in .field { margin-bottom: 8px; }
+  #wsFm { max-height: 68%; }
+  #wsFm .card { padding: 8px 12px; min-width: 0; flex: 1 1 120px; }
+  #wsFm .card .k { font-size: 12px; }
+  #wsFm .card .v { font-size: 20px; }
+  #wsFm .fm-in .field > span { font-size: 13px; }
+  #wsAt .at-item .at-name, #wsAt .at-item > div:not(.at-act):not(.at-step) { flex: 1 1 130px; min-width: 130px; }
+  .ws-box { position: relative; padding: 4px; border-radius: 14px; }
+  #wsAt { --sc: #5b9bd5; } #wsFm { --sc: #e0813a; } #wsInv { --sc: #4fb3a5; } #wsHdv { --sc: #5cb85c; }
+  /* Chaque zone = un panneau distinct, avec sa couleur */
+  .ws { gap: 18px; }
+  .ws-col:not(.ws-right), .ws-box { background: #191a1d; border: 1px solid var(--border); border-top: 5px solid var(--sc); border-radius: 14px; padding: 12px 14px 14px; box-shadow: 0 6px 22px rgba(0,0,0,.4); }
+  .ws-right { gap: 18px; background: none; border: 0; box-shadow: none; }
+  .ws-right .ws-box { padding: 12px 14px 14px; }
+  .ws-h { margin: -12px -14px 14px; padding: 11px 14px; background: color-mix(in srgb, var(--sc) 22%, #191a1d); border-bottom: 2px solid var(--sc); border-radius: 9px 9px 0 0; font-size: 19px; }
+  .ws { gap: 28px; padding: 6px 2px; }
+  .ws-right { gap: 28px; }
+  .ws-col:not(.ws-right), .ws-box { border: 2px solid color-mix(in srgb, var(--sc) 55%, #333); border-top-width: 6px; background: color-mix(in srgb, var(--sc) 5%, #16171a); box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 5px rgba(255,255,255,.025); }
+  .ws-col:not(.ws-right) { padding-top: 12px; }
+  .ws-col .iv-sec, .ws-box .iv-sec { margin-bottom: 14px; }
+  .ws-col:not(.ws-right) .iv-sec, .ws-box .iv-sec, .ws-box .hdv-item, .ws-col .at-item { background: var(--panel); }
+  /* Forgemagie : objet choisi + capture du jet */
+  .fm-empty { display: flex; align-items: center; justify-content: center; min-height: 70px; margin-bottom: 10px; border: 2px dashed color-mix(in srgb, var(--sc) 60%, transparent); border-radius: 12px; color: var(--muted); font-size: 14px; text-align: center; padding: 8px; }
+  .fm-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-weight: 700; font-size: 17px; }
+  .fm-head > span { flex: 1 1 auto; min-width: 0; }
+  .fm-head .btn-s { flex: none; padding: 6px 10px; font-size: 13px; }
+  .shot-img { display: block; max-width: 100%; max-height: 190px; margin: 0 auto 8px; border-radius: 8px; border: 1px solid var(--border); cursor: zoom-in; background: #111; }
+  .shot-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .shot-row .btn-s { padding: 6px 10px; font-size: 13px; }
+  .shot-big { display: block; max-width: 100%; max-height: 78vh; margin: 0 auto; border-radius: 8px; }
+  .dlg-shot { margin: 0 0 14px; }
+  .dlg-shot small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .tile .tsh { position: absolute; top: 4px; left: 4px; font-size: 12px; line-height: 1; }
+  #shotTip { position: fixed; z-index: 950; pointer-events: none; padding: 4px; background: #111; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 34px rgba(0,0,0,.7); }
+  #shotTip[hidden] { display: none; }
+  #shotTip img { display: block; max-width: 440px; max-height: 92vh; border-radius: 5px; }
+  .ws-h { margin: 0 0 10px; font-size: 18px; color: var(--sc); }
+  .ws-h .cnt { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .ws-hint { margin: -4px 0 12px; font-size: 13px; }
+  .ws .navlinks, #fmBack, #wsAt .iv-sec .opt { display: none !important; }
+  #poste .atpane { display: block !important; }
+  .inv-zones { display: none; }
+  .dh { cursor: grab; color: var(--muted); font-size: 18px; line-height: 1; padding: 4px 4px; user-select: none; touch-action: none; flex: none; }
+  .dh:hover { color: var(--text); }
+  [data-drop].can { outline: 2px dashed var(--sc); outline-offset: 3px; border-radius: 14px; }
+  [data-drop].can::before { content: '⬇ Dépose ici'; position: sticky; top: 0; display: block; z-index: 5; text-align: center; padding: 6px; margin-bottom: 8px; border-radius: 10px; background: var(--sc); color: #fff; font-weight: 700; font-size: 14px; pointer-events: none; }
+  [data-drop].hot { outline-style: solid; background: color-mix(in srgb, var(--sc) 14%, transparent); }
+  #poste .ws-col { max-height: calc(100vh - var(--hh, 57px) - 110px); overflow-y: auto; }
+  #hdv .dh { display: none; }
+  #hdvInfo { display: none; }
+  .cr-grid { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.1fr); gap: 28px; align-items: start; }
+  #wsCr { --sc: #d6a23a; min-width: 0; }
+  #investissements > h2 { display: none; }
+  .ws-col.pn { max-height: none; overflow: visible; }
+  #calculateurs > h2 { display: none; }
+  @keyframes wsflash { 0%, 100% { box-shadow: 0 10px 30px rgba(0,0,0,.55); } 30% { box-shadow: 0 0 0 6px var(--sc), 0 0 28px var(--sc); } }
+  .ws-col.flash { animation: wsflash 1.1s ease-out 1; }
+  #wsAt { position: sticky; top: calc(var(--hh, 57px) + 14px); }
+  #iv-craft .at-item .dh { display: none; }
+  #wsAt .atpane { display: block !important; }
+  #wsAt .navlinks { display: none !important; }
+  #wsFm .fm-in > .section-title { display: none; }
+  @media (max-width: 1000px) {
+    .cr-grid { grid-template-columns: 1fr; }
+    #wsAt { position: static; }
+    .ws-right { height: auto; }
+    .ws-right .ws-box { overflow: visible; }
+    .ws { grid-template-columns: 1fr; }
+    .ws-col { max-height: none; overflow: visible; }
+  }
+  /* Fond animé : aurore lente + braises dorées */
+  #bgfx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 50% 0%, #1a1d26 0%, var(--bg) 60%); }
+  #bgfx .bl { position: absolute; width: 55vmax; height: 55vmax; border-radius: 50%; filter: blur(90px); opacity: .28; will-change: transform; }
+  #bgfx .b1 { background: #3b6fb6; left: -15vmax; top: -20vmax; animation: bgd1 38s ease-in-out infinite alternate; }
+  #bgfx .b2 { background: #2f9c8c; right: -20vmax; top: 15vh; animation: bgd2 46s ease-in-out infinite alternate; }
+  #bgfx .b3 { background: #7a4fb8; left: 20vw; bottom: -30vmax; animation: bgd3 52s ease-in-out infinite alternate; }
+  #bgfx .b4 { background: #c98a2b; right: 5vw; bottom: -35vmax; opacity: .18; animation: bgd1 60s ease-in-out infinite alternate-reverse; }
+  #bgfx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  @keyframes bgd1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(22vw, 14vh) scale(1.2); } }
+  @keyframes bgd2 { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(-24vw, 18vh) scale(.9); } }
+  @keyframes bgd3 { from { transform: translate(0, 0) scale(1); } to { transform: translate(-18vw, -16vh) scale(1.25); } }
+  @media (prefers-reduced-motion: reduce) { #bgfx .bl { animation: none; } }
 </style>
 </head>
 <body>
+<div id="bgfx" aria-hidden="true"><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i><i class="bl b4"></i><canvas id="bgc"></canvas></div>
 
 <header>
   <button id="burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav">☰</button>
@@ -357,7 +484,9 @@
   <nav id="nav" aria-label="Menu principal">
     <div class="nav-top"><span>Menu</span><button id="navClose" aria-label="Fermer le menu" style="width:auto">✕</button></div>
     <button data-tab="dashboard" class="active">Dashboard 🚀</button>
-    <button data-nav="commerce">Commerce 💼</button>
+    <button data-nav="craft">Craft 🔨</button>
+    <button data-nav="poste">Inventaire et forgemagie 🪄</button>
+    <button data-nav="hdv">Hôtel de vente 🏷️</button>
     <button data-nav="flip">Achat-revente 🔁</button>
     <button data-tab="calculateurs">Calculateurs 🧮</button>
     <button data-tab="sauvegarde">Synchronisation et Sauvegarde 💾</button>
@@ -371,12 +500,6 @@
   <button type="button" data-calcgo="calc-alliances">Alliances</button>
   <button type="button" data-calcgo="calc-montures">Montures</button>
   <button type="button" data-calcgo="calc-parchemins">Parchemins</button>
-</div>
-<div id="flowbar" role="navigation" aria-label="Navigation rapide">
-  <button type="button" data-go="investissements:iv-craft" data-f="craft"><span class="fi">🔨</span>Craft</button>
-  <button type="button" data-go="atelier:at-list" data-f="atelier"><span class="fi">🛠️</span>Atelier<span class="fb" hidden></span></button>
-  <button type="button" data-go="inventaire" data-f="inventaire"><span class="fi">📦</span>Inventaire<span class="fb" hidden></span></button>
-  <button type="button" data-go="hdv" data-f="hdv"><span class="fi">🏷️</span>HDV<span class="fb" hidden></span></button>
 </div>
 
 <main>
@@ -441,6 +564,7 @@
         </label>
         <div class="suggest" id="ivSuggest"></div>
       </div>
+      <div class="actions" style="margin:10px 0 0"><button type="button" class="btn-s alt" data-recipe-for="ivName" title="Copie la commande à coller dans le chat du jeu">💬 Recette en jeu</button></div>
       <div class="msg" id="ivMsg" style="margin-bottom:0"></div>
       <div class="item-head" id="ivHead"></div>
     </div>
@@ -543,11 +667,21 @@
 
   <section id="inventaire">
     <h2>Inventaire 📦</h2>
-    <p class="opt" style="margin-top:0">Tes crafts, pas encore en vente. Forgemage-les un par un, fixe le prix de vente (bénéfice estimé taxe de 2 % déduite), puis mets-les en vente.</p>
-    <div class="navlinks"><button class="btn-s alt" data-go="atelier:at-fm">🪄 Forgemager un objet</button></div>
+    <p class="opt" style="margin-top:0">Glisse un objet vers 🪄 Forgemagie (à droite). Un simple clic ouvre aussi un menu : forgemagie, mise en vente, suppression.</p>
     <div class="msg" id="invMsg"></div>
     <div id="hdvInv"></div>
   </section>
+
+  <section id="poste">
+  <div class="ws">
+    <div class="ws-col" id="wsInv" data-drop="inv">
+      <h3 class="ws-h">📦 Inventaire <span class="cnt" id="cntInv"></span></h3>
+    </div>
+    <div class="ws-col" id="wsFm" data-drop="fm">
+      <h3 class="ws-h">🪄 Forgemagie</h3>
+    </div>
+  </div>
+</section>
 
   <section id="atelier">
     <h2>Atelier 🛠️</h2>
@@ -576,10 +710,7 @@
       <div class="navlinks"><button class="btn-s alt" data-go="atelier:at-list">🛠️ Liste de courses</button></div>
       <div class="iv-sec">
         <div class="section-title">🪄 Forgemagie</div>
-        <label class="field">
-          <span>Objet de l'inventaire</span>
-          <select id="fmItem" style="width:100%"></select>
-        </label>
+        <div id="fmItemCard"></div>
         <p class="opt" id="fmHint" style="margin:-4px 0 16px"></p>
         <label class="field">
           <span>Valeur estimée du stock de runes avant la session</span>
@@ -812,6 +943,8 @@
           <div class="card"><div class="k">Par caractéristique</div><div class="v">9 600</div></div>
           <div class="card"><div class="k">Les 6 caractéristiques</div><div class="v">57 600</div></div>
         </div>
+        <div class="section-title" style="margin-top:18px">Coût en kamas (prix du tableau, avitons seulement)</div>
+        <div class="ptable" id="pMemoCost"></div>
       </div>
     </div><!-- /calc-parchemins -->
 
@@ -893,6 +1026,38 @@
 </main>
 
 <script>
+  // ---------- Poste de travail : les blocs Atelier / Inventaire / Forgemagie / HDV sont regroupés sur un seul écran ----------
+  (function () {
+    var q = function (id) { return document.getElementById(id); };
+    var cr = q('iv-craft'), grid = document.createElement('div'), main = document.createElement('div'), wsAt = document.createElement('div');
+    grid.className = 'cr-grid'; main.className = 'ws-col'; main.id = 'wsCr'; wsAt.className = 'ws-col'; wsAt.id = 'wsAt';
+    main.innerHTML = '<h3 class="ws-h">🔨 Craft</h3>';
+    wsAt.innerHTML = '<h3 class="ws-h">🛠️ Atelier <span class="cnt" id="cntAt"></span></h3>';
+    Array.prototype.slice.call(cr.children).forEach(function (c) { main.appendChild(c); });
+    grid.appendChild(main); grid.appendChild(wsAt); cr.appendChild(grid);
+    wsAt.appendChild(q('at-list'));
+    var inv = q('inventaire'), wsInv = q('wsInv');
+    Array.prototype.slice.call(inv.children).forEach(function (c) { if (c.tagName !== 'H2') wsInv.appendChild(c); });
+    q('wsFm').appendChild(q('at-fm'));
+    q('fmAvant').closest('.iv-sec').classList.add('fm-in');
+    // Toutes les autres pages : même habillage en panneau coloré avec bandeau de titre
+    function panelize(host, title, color, dropH2) {
+      var pn = document.createElement('div'), h = document.createElement('h3');
+      pn.className = 'ws-col pn'; pn.style.setProperty('--sc', color);
+      h.className = 'ws-h'; h.textContent = title; pn.appendChild(h);
+      Array.prototype.slice.call(host.children).forEach(function (c) {
+        if (c.tagName === 'H2') { if (dropH2) host.removeChild(c); return; }
+        pn.appendChild(c);
+      });
+      host.appendChild(pn);
+    }
+    [['dashboard', '#4e97c0'], ['hdv', '#5cb85c'], ['sauvegarde', '#7f8fa6'], ['feedback', '#d96f9b']].forEach(function (x) {
+      var sec = q(x[0]), h2 = sec && sec.querySelector('h2');
+      if (sec && h2) panelize(sec, h2.textContent.trim(), x[1], true);
+    });
+    panelize(q('iv-flip'), '🔁 Achat-revente', '#b48ad0', false);
+    ['atelier', 'inventaire'].forEach(function (id) { var n = q(id); if (n && n.parentNode) n.parentNode.removeChild(n); });
+  })();
   var TAX = 0.02; // taxe de mise en vente
   var kuReady = false; // passe à vrai quand toute la page est initialisée
 
@@ -905,37 +1070,25 @@
   // Sous-menus : ouvre le groupe de l'onglet actif, repère la page affichée
   // Barre de raccourcis Craft / Atelier / Inventaire / HDV, avec comptages
   function flowSync() {
-    var bar = document.getElementById('flowbar');
-    if (!bar) return;
     var cur = document.querySelector('section.active');
     var id = cur ? cur.id : '';
     var pane = document.querySelector('.ivpane.active');
-    var inFlow = id === 'investissements' || id === 'atelier' || id === 'inventaire' || id === 'hdv';
-    bar.classList.toggle('on', inFlow);
-    var curKey = id === 'investissements' ? (pane && pane.id === 'iv-craft' ? 'craft' : '') : id;
-    bar.querySelectorAll('button').forEach(function (b) { b.classList.toggle('cur', b.dataset.f === curKey); });
+    var inFlow = id === 'investissements' || id === 'poste';
+    document.body.classList.toggle('wide', id === 'poste' || (id === 'investissements' && !!pane && pane.id === 'iv-craft'));
     var inv = 0, listed = 0, at = 0;
     try {
       hdvEntries().forEach(function (e) { if (isInv(e)) inv++; else if (isListed(e) && !e.it.sale) listed++; });
       atSaved().forEach(function (it) { at += atQty(it.qty); });
     } catch (e) {}
-    var counts = { atelier: at, inventaire: inv, hdv: listed };
-    Object.keys(counts).forEach(function (k) {
-      var fb = bar.querySelector('[data-f="' + k + '"] .fb');
-      if (!fb) return;
-      fb.hidden = !counts[k];
-      fb.textContent = counts[k] > 99 ? '99+' : counts[k];
+    [['cntAt', at], ['cntInv', inv], ['cntHdv', listed]].forEach(function (c) {
+      var el = document.getElementById(c[0]); if (el) el.textContent = c[1] ? '(' + c[1] + ')' : '';
     });
-    // Menu latéral : Commerce / Achat-revente
+    // Menu latéral : Craft / Inventaire et forgemagie / Hôtel de vente / Achat-revente
     var flip = id === 'investissements' && pane && pane.id === 'iv-flip';
-    var inCommerce = inFlow && !flip;
-    document.querySelectorAll('#nav [data-nav]').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.nav === 'commerce' ? inCommerce : flip);
-    });
-    if (inCommerce) {
-      var spec = id === 'investissements' ? 'investissements:iv-craft' : id === 'atelier' ? 'atelier:' + ((document.querySelector('.atpane.active') || {}).id || 'at-list') : id;
-      try { localStorage.setItem('ku_lastcom', spec); } catch (e) {}
-    }
+    var navKey = flip ? 'flip' : (id === 'investissements' ? 'craft' : (id === 'poste' ? 'poste' : (id === 'hdv' ? 'hdv' : '')));
+    document.querySelectorAll('#nav [data-nav]').forEach(function (b) { b.classList.toggle('active', b.dataset.nav === navKey); });
+    var h2 = document.querySelector('#investissements > h2');
+    if (h2) h2.textContent = flip ? 'Achat-revente 🔁' : 'Craft 🔨';
     // Barre des calculateurs
     var cb = document.getElementById('calcbar'), cc = document.querySelector('.calc.active');
     if (cb) {
@@ -943,7 +1096,7 @@
       cb.querySelectorAll('button').forEach(function (b) { b.classList.toggle('cur', !!cc && b.dataset.calcgo === cc.id); });
     }
     // Fil d'Ariane
-    var names = { investissements: flip ? 'Achat-revente 🔁' : 'Commerce 💼 › Craft', atelier: 'Commerce 💼 › Atelier', inventaire: 'Commerce 💼 › Inventaire', hdv: 'Commerce 💼 › HDV' };
+    var names = { investissements: flip ? 'Achat-revente 🔁' : 'Craft 🔨', poste: 'Inventaire et forgemagie 🪄', hdv: 'Hôtel de vente 🏷️' };
     var crumb = names[id];
     if (id === 'calculateurs' && cc) { var cbtn = cb && cb.querySelector('[data-calcgo="' + cc.id + '"]'); crumb = 'Calculateurs 🧮' + (cbtn ? ' › ' + cbtn.textContent : ''); }
     var ct = document.getElementById('curTab');
@@ -966,6 +1119,7 @@
     flowSync();
   }
   function showTab(name) {
+    if (name === 'atelier' || name === 'inventaire') name = 'poste';
     document.querySelectorAll('section').forEach(function (s) {
       s.classList.toggle('active', s.id === name);
     });
@@ -1305,8 +1459,27 @@
 
   }
 
+  // Coût du parchotage 100 (chemin avitons : 25 petits, 25 normaux, 30 grands, 10 puissants) avec les prix du tableau
+  var P_PATH = [25, 25, 30, 10];
+  function pMemoRender() {
+    var box = document.getElementById('pMemoCost'); if (!box) return;
+    var total = 0, done = 0, rows = '';
+    P_ELEMS.forEach(function (el_, e) {
+      var cost = 0, ok = true;
+      P_PATH.forEach(function (q, s) {
+        var inp = pTable.querySelector('input[data-e="' + e + '"][data-s="' + s + '"]'), pr = inp ? priceOf(inp) : null;
+        if (pr === null) ok = false; else cost += q * pr;
+      });
+      if (ok) { total += cost; done++; }
+      rows += '<tr><td>' + el_.n + ' ' + el_.e + '</td><td>' + (ok ? fmtInt(cost) + ' K' : '<span class="muted">prix manquant</span>') + '</td></tr>';
+    });
+    box.innerHTML = '<table class="tt memo"><thead><tr><th>Caractéristique</th><th>Coût</th></tr></thead><tbody>' + rows +
+      '<tr class="memo-t"><td>Total' + (done && done < P_ELEMS.length ? ' (' + done + '/' + P_ELEMS.length + ')' : '') + '</td><td>' + (done ? fmtInt(total) + ' K' : '–') + '</td></tr></tbody></table>';
+  }
+
   function computeParchemins() {
     pApplyFilters();
+    pMemoRender();
     var saved = [];
     pInputs.forEach(function (inp) { saved.push(inp.value); });
     pRender('c', pTop, pCats);
@@ -1523,6 +1696,22 @@
     });
   }, true);
 
+  // Commande de recette à coller dans le chat du jeu : [Recette : Nom de l'objet]
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-recipe],[data-recipe-for]') : null;
+    if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    var name = b.dataset.recipe;
+    if (name == null && b.dataset.recipeFor) { var inp = document.getElementById(b.dataset.recipeFor); name = inp ? inp.value : ''; }
+    name = String(name || '').trim();
+    var old = b.dataset.lbl || b.textContent; b.dataset.lbl = old;
+    if (!name) { b.textContent = 'Choisis d\'abord un item'; setTimeout(function () { b.textContent = old; }, 1500); return; }
+    copyText('[Recette : ' + name + ']').then(function () {
+      b.textContent = '✓ Copié : colle-le dans le chat';
+      setTimeout(function () { b.textContent = old; }, 1800);
+    });
+  }, true);
+
   function getJson(url) {
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error('erreur ' + r.status);
@@ -1648,9 +1837,16 @@
       return Object.keys(set).length ? set : q('id');
     }).catch(function () { return null; });
   }
+  // Expression insensible aux accents, aux majuscules, aux apostrophes et aux tirets : « cretin » trouve « Crétin »
+  var ACC = { a: 'aàâäÀÂÄ', c: 'cçÇ', e: 'eéèêëÉÈÊË', i: 'iîïÎÏ', o: 'oôöÔÖ', u: 'uùûüÙÛÜ', y: 'yÿ' };
+  function accentRx(term) {
+    var plain = String(term).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    return plain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[a-z]/g, function (ch) { return ACC[ch] ? '[' + ACC[ch] + ']' : ch; })
+      .replace(/[\s'’-]+/g, '[\\s\'’-]+');
+  }
   function fetchItems(term, opts) {
     opts = opts || {};
-    var rx = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    var rx = accentRx(term);
     var base = API + '/items?lang=fr&$limit=' + (opts.recipe ? 50 : 12) + '&$select[]=id&$select[]=name&$select[]=level&$select[]=iconId';
     // Plusieurs formulations tentées l'une après l'autre jusqu'à obtenir des résultats
     var tries = [
@@ -1861,12 +2057,8 @@
   });
   document.querySelectorAll('#nav [data-nav]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var spec = 'investissements:iv-flip';
-      if (b.dataset.nav === 'commerce') {
-        try { spec = localStorage.getItem('ku_lastcom') || ''; } catch (e) {}
-        if (!/^(investissements:iv-craft|atelier(:at-(list|fm))?|inventaire|hdv)$/.test(spec)) spec = 'investissements:iv-craft';
-      }
-      goTo(spec);
+      var k = b.dataset.nav;
+      goTo(k === 'craft' ? 'investissements:iv-craft' : (k === 'flip' ? 'investissements:iv-flip' : (k === 'hdv' ? 'hdv' : 'poste')));
       navOpen(false);
       window.scrollTo(0, 0);
     });
@@ -1904,11 +2096,127 @@
     if (atp && document.getElementById(atp) && /^at-/.test(atp)) showAtPane(atp);
   } catch (e) {}
 
+  // ---------- Captures du jet d'objet : prises en jeu, collées ici, stockées dans ce navigateur ----------
+  var SHOT_PFX = 'ku_shot_', shotIdx = null, shotTarget = null;
+  function shotKey(k, id) { return SHOT_PFX + k + '_' + id; }
+  function shotIndex() {
+    if (shotIdx) return shotIdx;
+    shotIdx = {};
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(SHOT_PFX) === 0) shotIdx[k] = 1; } } catch (e) {}
+    return shotIdx;
+  }
+  function shotHas(k, id) { return !!shotIndex()[shotKey(k, id)]; }
+  function shotGet(k, id) { if (!shotHas(k, id)) return ''; try { return localStorage.getItem(shotKey(k, id)) || ''; } catch (e) { return ''; } }
+  function shotDel(k, id) { try { localStorage.removeItem(shotKey(k, id)); } catch (e) {} delete shotIndex()[shotKey(k, id)]; }
+  function shotSet(k, id, url) {
+    try { localStorage.setItem(shotKey(k, id), url); } catch (e) { return false; }
+    shotIndex()[shotKey(k, id)] = 1; return true;
+  }
+  // Réduit l'image (largeur max 560 px) et la compresse en JPEG pour économiser la place
+  function shotFromFile(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onerror = rej;
+      r.onload = function () {
+        var im = new Image();
+        im.onerror = rej;
+        im.onload = function () {
+          var s = Math.min(1, 560 / im.naturalWidth), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s));
+          var g = c.getContext('2d'); g.fillStyle = '#2b2b2b'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(im, 0, 0, c.width, c.height);
+          res(c.toDataURL('image/jpeg', 0.88));
+        };
+        im.src = String(r.result);
+      };
+      r.readAsDataURL(file);
+    });
+  }
+  function shotMsg(t, cls) {
+    var m = !dlgEl.hidden && document.getElementById('dlgMsg');
+    setMsg(m || fmEl.msg, t, cls);
+  }
+  function shotAttach(kind, id, file) {
+    if (!file || !/^image\//.test(file.type || '')) { shotMsg('Ce fichier n\'est pas une image.', 'err'); return; }
+    if (!findEntry(kind, id)) return;
+    shotFromFile(file).then(function (url) {
+      if (!shotSet(kind, id, url)) { shotMsg('Plus de place dans ce navigateur : retire des captures d\'objets que tu n\'utilises plus.', 'err'); return; }
+      var inDlg = !dlgEl.hidden && dlgCur && dlgCur.kind === kind && dlgCur.id === id && dlgBody.querySelector('.dlg-choice');
+      refreshViews();
+      if (inDlg) dlgChoice(kind, id);
+      else shotMsg('Capture enregistrée.', 'ok');
+    }, function () { shotMsg('Impossible de lire cette image.', 'err'); });
+  }
+  var shotFile = document.createElement('input');
+  shotFile.type = 'file'; shotFile.accept = 'image/*'; shotFile.hidden = true;
+  document.body.appendChild(shotFile);
+  shotFile.addEventListener('change', function () {
+    var f = shotFile.files[0], t = shotTarget; shotFile.value = '';
+    if (f && t) shotAttach(t.kind, t.id, f);
+  });
+  function shotPick(kind, id) { shotTarget = { kind: kind, id: id }; shotFile.click(); }
+  function shotView(kind, id, back) {
+    var u = shotGet(kind, id); if (!u) return;
+    dlgCur = back ? { kind: kind, id: id } : null;
+    dlgOpen('<img class="shot-big" alt="Jet de l\'objet"' + (back ? ' data-d="back"' : '') + ' src="' + u + '">', '#e0813a');
+  }
+  // Ctrl+V : colle la capture sur l'objet de la fenêtre ouverte, sinon sur l'objet en forgemagie
+  document.addEventListener('paste', function (ev) {
+    var items = (ev.clipboardData && ev.clipboardData.items) || [], file = null;
+    for (var i = 0; i < items.length; i++) if (items[i].kind === 'file' && /^image\//.test(items[i].type)) { file = items[i].getAsFile(); break; }
+    if (!file) return;
+    var kind = 'craft', id = null;
+    if (!dlgEl.hidden && dlgCur && dlgBody.querySelector('.dlg-choice')) { kind = dlgCur.kind; id = dlgCur.id; }
+    else if (dlgEl.hidden && fm.sel) id = fm.sel;
+    ev.preventDefault();
+    if (id == null) { shotMsg('Glisse d\'abord un objet de l\'Inventaire dans la Forgemagie (ou clique-le), puis colle ta capture.', 'err'); return; }
+    shotAttach(kind, id, file);
+  });
+  function hasFiles(ev) { return ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'Files') >= 0; }
+  // Fichier image déposé sur une vignette de l'Inventaire ou sur le panneau Forgemagie
+  document.getElementById('hdvInv').addEventListener('dragover', function (ev) { if (hasFiles(ev) && ev.target.closest('.tile')) ev.preventDefault(); });
+  document.getElementById('hdvInv').addEventListener('drop', function (ev) {
+    var t = hasFiles(ev) && ev.target.closest('.tile'); if (!t) return;
+    ev.preventDefault(); shotAttach(t.dataset.k, +t.dataset.id, ev.dataTransfer.files[0]);
+  });
+  document.getElementById('wsFm').addEventListener('dragover', function (ev) { if (hasFiles(ev) && fm.sel) ev.preventDefault(); });
+  document.getElementById('wsFm').addEventListener('drop', function (ev) {
+    if (!hasFiles(ev) || !fm.sel) return;
+    ev.preventDefault(); shotAttach('craft', fm.sel, ev.dataTransfer.files[0]);
+  });
+  // Infobulle au survol d'une vignette : la capture, comme dans le jeu
+  var shotTip = document.createElement('div'), shotTipFor = null;
+  shotTip.id = 'shotTip'; shotTip.hidden = true; document.body.appendChild(shotTip);
+  function shotTipHide() { shotTip.hidden = true; shotTipFor = null; }
+  function shotTipPlace(x, y) {
+    var w = shotTip.offsetWidth, h = shotTip.offsetHeight;
+    var l = x + 18; if (l + w > window.innerWidth - 8) l = Math.max(8, x - 18 - w);
+    var t = Math.max(8, Math.min(y - 16, window.innerHeight - h - 8));
+    shotTip.style.left = l + 'px'; shotTip.style.top = t + 'px';
+  }
+  (function () {
+    var box = document.getElementById('hdvInv');
+    box.addEventListener('mousemove', function (ev) {
+      var t = !drag && ev.target.closest ? ev.target.closest('.tile.hasshot') : null;
+      if (!t) { if (shotTipFor) shotTipHide(); return; }
+      var key = t.dataset.k + '_' + t.dataset.id;
+      if (shotTipFor !== key) {
+        var u = shotGet(t.dataset.k, +t.dataset.id);
+        if (!u) { shotTipHide(); return; }
+        shotTip.innerHTML = '<img alt="" src="' + u + '">'; shotTipFor = key; shotTip.hidden = false;
+      }
+      shotTipPlace(ev.clientX, ev.clientY);
+    });
+    box.addEventListener('mouseleave', shotTipHide);
+    document.addEventListener('pointerdown', shotTipHide);
+  })();
+
   // ---------- Forgemagie : une session coûte (valeur du stock de runes avant - après) ----------
   // On enregistre chaque session sur un objet de l'inventaire : les coûts s'additionnent au coût de craft.
   var fm = { sel: null, loaded: false };
   var fmEl = {
-    item: document.getElementById('fmItem'), hint: document.getElementById('fmHint'),
+    card: document.getElementById('fmItemCard'),
+    hint: document.getElementById('fmHint'),
     avant: document.getElementById('fmAvant'), apres: document.getElementById('fmApres'),
     gain: document.getElementById('fmGain'), saved: document.getElementById('fmSaved'), total: document.getElementById('fmTotal'),
     savedCard: document.getElementById('fmSavedCard'), totalCard: document.getElementById('fmTotalCard'),
@@ -1936,12 +2244,8 @@
         if (d) { fmEl.avant.value = fmtField(d.avant); fmEl.apres.value = fmtField(d.apres); }
       } catch (e) {}
     }
-    var list = fmItems(), counts = {};
+    var list = fmItems();
     if (fm.sel && !list.some(function (e) { return e.it.id === fm.sel; })) fm.sel = null;
-    fmEl.item.innerHTML = '<option value="">Aucun : calcul libre</option>' + list.map(function (e) {
-      counts[e.it.name] = (counts[e.it.name] || 0) + 1;
-      return '<option value="' + e.it.id + '"' + (e.it.id === fm.sel ? ' selected' : '') + '>' + esc(e.it.name) + ' (n° ' + counts[e.it.name] + ') · coût ' + esc(fmtInt(entryCost(e))) + ' K</option>';
-    }).join('');
     var cur = fm.sel ? findEntry('craft', fm.sel) : null;
     fmEl.hint.textContent = cur
       ? 'Saisis les valeurs de ta session, puis enregistre : son coût s\'ajoute au coût de l\'objet. Tu peux enchaîner plusieurs sessions.'
@@ -1954,26 +2258,43 @@
       fmEl.saved.className = 'v' + (n ? ' neg' : '');
       fmEl.total.textContent = fmtInt(entryCost(cur)) + ' K';
     }
+    if (cur) {
+      var shot = shotGet('craft', cur.it.id);
+      fmEl.card.innerHTML = '<div class="fm-head">' + (cur.it.icon ? imgTag(cur.it.icon, 'ti') : '<span style="font-size:34px">📦</span>') + '<span>' + esc(cur.it.name) + '</span>' +
+        '<button type="button" class="btn-s alt" data-fm="x" title="Retirer cet objet de la forgemagie">✕ Retirer</button></div>' +
+        (shot ? '<img class="shot-img" data-fm="view" alt="Jet de l\'objet" src="' + shot + '">' : '') +
+        '<div class="shot-row"><button type="button" class="btn-s alt" data-fm="add">📷 ' + (shot ? 'Remplacer' : 'Ajouter') + ' la capture du jet</button>' +
+        (shot ? '<button type="button" class="btn-s alt" data-fm="del">Retirer la capture</button>' : '') + '</div>';
+    } else {
+      fmEl.card.innerHTML = '<div class="fm-empty">⬇ Glisse ici un objet de l\'Inventaire</div>';
+    }
     fmShowSession();
   }
   function fmSelect(id) {
     fm.sel = id || null; fm.loaded = true;
     try { localStorage.setItem('ku_fm_sel', fm.sel ? String(fm.sel) : ''); } catch (e) {}
     setMsg(fmEl.msg, '');
-    showTab('atelier');
-    showAtPane('at-fm');
-    window.scrollTo(0, 0);
+    showTab('poste');
+    fmRefresh();
+    var box = document.getElementById('wsFm');
+    if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
   }
   [fmEl.avant, fmEl.apres].forEach(function (i) { i.addEventListener('input', fmCompute); });
-  fmEl.item.addEventListener('change', function () {
-    fm.sel = +fmEl.item.value || null;
-    try { localStorage.setItem('ku_fm_sel', fm.sel ? String(fm.sel) : ''); } catch (e) {}
-    setMsg(fmEl.msg, '');
-    fmRefresh();
+  fmEl.card.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-fm]') : null;
+    if (!b || !fm.sel) return;
+    var a = b.dataset.fm;
+    if (a === 'x') {
+      fm.sel = null;
+      try { localStorage.setItem('ku_fm_sel', ''); } catch (e) {}
+      setMsg(fmEl.msg, ''); fmRefresh();
+    } else if (a === 'add') shotPick('craft', fm.sel);
+    else if (a === 'del') { shotDel('craft', fm.sel); refreshViews(); }
+    else if (a === 'view') shotView('craft', fm.sel, false);
   });
   fmEl.back.addEventListener('click', function () { showTab('inventaire'); window.scrollTo(0, 0); });
   document.getElementById('fmSave').addEventListener('click', function () {
-    if (!fm.sel || !findEntry('craft', fm.sel)) { setMsg(fmEl.msg, 'Choisis d\'abord l\'objet de l\'inventaire sur lequel enregistrer cette session.', 'err'); return; }
+    if (!fm.sel || !findEntry('craft', fm.sel)) { setMsg(fmEl.msg, 'Glisse d\'abord un objet de l\'Inventaire dans la Forgemagie pour y enregistrer cette session.', 'err'); return; }
     if (!fmUsed()) { setMsg(fmEl.msg, 'Saisis la valeur de ton stock de runes avant et après la session.', 'err'); return; }
     var cost = fmSessionCost(), name = findEntry('craft', fm.sel).it.name;
     updateEntry('craft', fm.sel, function (it) {
@@ -2071,6 +2392,7 @@
     if (found) (kind === 'craft' ? ivStore : flStore)(a);
   }
   function removeEntry(kind, id) {
+    try { shotDel(kind, id); } catch (e) {}
     if (kind === 'craft') ivStore(ivSaved().filter(function (it) { return it.id !== id; }));
     else flStore(flSaved().filter(function (it) { return it.id !== id; }));
     if (kind === 'craft' && iv.editing === id) iv.editing = null;
@@ -2119,7 +2441,7 @@
     // Prix à partir duquel une actualisation (frais de 1 % inclus) laisse encore un bénéfice
     var minPrice = Math.ceil(Math.max(cost + fees, 0) / (1 - TAX - FEE));
     return '<div class="hdv-item" data-k="' + e.kind + '" data-id="' + it.id + '">' +
-      '<div class="hdv-top"><div class="n">' + imgTag(it.icon, 'si') + '<span>' + esc(it.name) + '</span></div>' +
+      '<div class="hdv-top"><div class="n">' + (e.kind === 'craft' ? '<span class="dh" title="Glisse vers l\'Inventaire pour retirer de la vente">⠿</span>' : '') + imgTag(it.icon, 'si') + '<span>' + esc(it.name) + '</span></div>' +
       '<div class="hdv-net ' + (net >= 0 ? 'pos' : 'neg') + '">' + fmtInt(net) + ' K</div></div>' +
       '<div class="hdv-lbl">Prix en HDV</div>' +
       '<div class="hdv-price"><div class="input-wrap"><input type="text" data-num inputmode="decimal" class="hp" value="' + esc(fmtField(price)) + '"><span class="unit">K</span></div>' +
@@ -2179,8 +2501,8 @@
       : '<div class="soon">Aucun objet en vente. Mets un objet de ton Inventaire en vente, ou enregistre un achat-revente depuis Investissements.</div>';
 
     hdvEl.inv.innerHTML = inv.length
-      ? inv.map(hdvInvHtml).join('')
-      : '<div class="soon" style="margin-bottom:18px">Inventaire vide. Enregistre un craft depuis Investissements : il arrivera ici.</div>';
+      ? invGridHtml(inv)
+      : '<div class="soon" style="margin-bottom:18px">Inventaire vide. Fabrique un objet depuis l\'Atelier (bouton « Crafté ») : il arrivera ici.</div>';
 
     hdvEl.soldSum.textContent = 'Vendus (' + sold.length + ')';
     hdvEl.soldList.innerHTML = sold.length
@@ -2273,6 +2595,19 @@
     refreshViews();
   }
 
+  // Retour en inventaire : les frais déjà payés deviennent un coût de l'objet, tout continue de s'additionner
+  function hdvUnlist(kind, id) {
+    var entry = findEntry(kind, id); if (!entry) return;
+    var back = entry.it.name, fees = entryFees(entry);
+    updateEntry(kind, id, function (it) {
+      it.extra = (+it.extra || 0) + (+it.fees || 0);
+      delete it.fees; delete it.updates;
+      it.inv = true;
+    });
+    refreshViews();
+    setMsg(document.getElementById('hdvMsg'), '« ' + back + ' » est retiré de la vente et revient dans l\'Inventaire' + (fees > 0 ? ' (frais déjà payés : ' + fmtInt(fees) + ' K, ajoutés à son coût)' : '') + '. Tu peux le forgemager puis le remettre en vente.', 'ok');
+  }
+
   function hdvClick(e) {
     var b = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b) return;
@@ -2297,15 +2632,7 @@
       });
       refreshViews();
     } else if (act === 'unlist') {
-      // retour en inventaire : les frais déjà payés deviennent un coût de l'objet, tout continue de s'additionner
-      var back = entry.it.name, fees = entryFees(entry);
-      updateEntry(kind, id, function (it) {
-        it.extra = (+it.extra || 0) + (+it.fees || 0);
-        delete it.fees; delete it.updates;
-        it.inv = true;
-      });
-      refreshViews();
-      setMsg(document.getElementById('hdvMsg'), '« ' + back + ' » est retiré de la vente et revient dans l\'Inventaire' + (fees > 0 ? ' (frais déjà payés : ' + fmtInt(fees) + ' K, ajoutés à son coût)' : '') + '. Tu peux le forgemager puis le remettre en vente.', 'ok');
+      hdvUnlist(kind, id);
     } else if (act === 'fm') {
       fmSelect(id);
     } else if (act === 'list') {
@@ -2359,6 +2686,221 @@
     box.querySelector('.lp').value = fmtField(Math.round(entryPrice(en) * (+e.target.value || 1) * 1000) / 1000);
     hdvLotPreview(box);
   });
+
+
+  // ---------- Inventaire en grille : glisser-déposer vers Forgemagie / Hôtel de vente ----------
+  function invTileHtml(e) {
+    var it = e.it, n = it.fmLog ? it.fmLog.length : 0, sh = shotHas(e.kind, it.id);
+    return '<div class="tile' + (sh ? ' hasshot' : '') + '" data-k="' + e.kind + '" data-id="' + it.id + '" title="' + esc(it.name) + '">' +
+      (n ? '<span class="tb">🪄 ' + n + '</span>' : '') + (sh ? '<span class="tsh" title="Capture du jet">📷</span>' : '') +
+      (it.icon ? imgTag(it.icon, 'ti') : '<span class="tph">📦</span>') +
+      '<span class="tn">' + esc(it.name) + '</span><span class="tc">' + fmtInt(entryCost(e)) + ' K</span></div>';
+  }
+  function invGridHtml(list) {
+    return '<div class="inv-grid">' + list.map(invTileHtml).join('') + '</div>';
+  }
+
+  // Fenêtre contextuelle
+  var dlgEl = document.createElement('div');
+  dlgEl.id = 'dlg'; dlgEl.hidden = true;
+  dlgEl.innerHTML = '<div class="dlg-bg"></div><div class="dlg-box" role="dialog" aria-modal="true"><button type="button" class="dlg-x" aria-label="Fermer">✕</button><div id="dlgBody"></div></div>';
+  document.body.appendChild(dlgEl);
+  var dlgBody = document.getElementById('dlgBody');
+  function dlgOpen(html, color) {
+    dlgBody.innerHTML = html;
+    dlgEl.querySelector('.dlg-box').style.setProperty('--dc', color || '');
+    dlgEl.hidden = false; document.body.classList.add('dlg-open');
+  }
+  function dlgClose() { dlgEl.hidden = true; document.body.classList.remove('dlg-open'); dlgBody.innerHTML = ''; }
+  dlgEl.querySelector('.dlg-bg').addEventListener('click', dlgClose);
+  dlgEl.querySelector('.dlg-x').addEventListener('click', dlgClose);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !dlgEl.hidden) dlgClose(); });
+  function dlgHead(e, title) {
+    return '<h3 class="dlg-h">' + title + '</h3><div class="dlg-item">' + (e.it.icon ? imgTag(e.it.icon, 'x') : '') + '<span>' + esc(e.it.name) + '</span></div>';
+  }
+  function dlgCostLines(e) {
+    var it = e.it;
+    return 'Coût de craft : ' + fmtInt(entryBaseCost(e)) + ' K' +
+      (it.fmLog && it.fmLog.length ? '<br>Forgemagie : <b class="neg">−' + fmtInt(+it.fmCost || 0) + ' K</b> (' + it.fmLog.length + ' session' + (it.fmLog.length > 1 ? 's' : '') + ')' : '') +
+      (+it.extra > 0 ? '<br>Frais des mises en vente précédentes : <b class="neg">−' + fmtInt(+it.extra) + ' K</b>' : '') +
+      '<br>Coût total : <b>' + fmtInt(entryCost(e)) + ' K</b>';
+  }
+  var dlgCur = null; // { kind, id }
+
+  function dlgChoice(kind, id) {
+    var e = findEntry(kind, id); if (!e) return;
+    dlgCur = { kind: kind, id: id };
+    var sh = shotGet(kind, id);
+    dlgOpen(dlgHead(e, 'Que faire de cet objet ?') + '<div class="dlg-sum">' + dlgCostLines(e) + '</div>' +
+      '<div class="dlg-shot">' + (sh ? '<img class="shot-img" alt="Jet de l\'objet" data-d="shot-view" src="' + sh + '">' : '') +
+      '<div class="shot-row"><button type="button" class="btn-s alt" data-d="shot-add">📷 ' + (sh ? 'Remplacer' : 'Ajouter') + ' la capture du jet</button>' +
+      (sh ? '<button type="button" class="btn-s alt" data-d="shot-del">Retirer la capture</button>' : '') + '</div>' +
+      '<small>Astuce : prends la capture en jeu, puis Ctrl+V ici.</small><div class="msg" id="dlgMsg" style="margin:6px 0 0"></div></div>' +
+      '<div class="dlg-choice"><button class="btn-s" data-d="fm">🪄 Forgemagie</button><button class="btn-s" data-d="hdv">🏷️ Mettre en vente</button>' +
+      '<button class="btn-s alt" data-d="rm">🗑️ Supprimer</button></div>', '');
+  }
+  function dlgHdv(kind, id) {
+    var e = findEntry(kind, id); if (!e) return;
+    dlgCur = { kind: kind, id: id };
+    var price = entryPrice(e);
+    dlgOpen(dlgHead(e, '🏷️ Mettre en vente') + '<div class="dlg-sum">' + dlgCostLines(e) + '</div>' +
+      '<label class="field"><span>Prix de vente en HDV</span><div class="input-wrap"><input id="dlgPrice" type="text" data-num inputmode="decimal" placeholder="Prix en HDV" value="' + (price > 0 ? esc(fmtField(price)) : '') + '"><span class="unit">K</span></div></label>' +
+      '<div class="s" id="dlgPrev" style="margin:-6px 0 4px">' + (price > 0 ? invPrevText(price, entryCost(e)) : '') + '</div>' +
+      '<div class="actions"><button class="btn-s" data-d="hdv-ok">🏷️ Mettre en vente</button><button class="btn-s alt" data-d="close">Annuler</button></div>' +
+      '<div class="msg" id="dlgMsg" style="margin:8px 0 0"></div>', '#5cb85c');
+    var inp = document.getElementById('dlgPrice'); if (inp && !(price > 0)) setTimeout(function () { inp.focus(); }, 50);
+  }
+  function dlgFm(kind, id, note) {
+    var e = findEntry(kind, id); if (!e) return;
+    dlgCur = { kind: kind, id: id };
+    var n = e.it.fmLog ? e.it.fmLog.length : 0;
+    dlgOpen(dlgHead(e, '🪄 Forgemagie') + '<div class="dlg-sum">' + dlgCostLines(e) + '</div>' +
+      '<label class="field"><span>Valeur estimée du stock de runes avant la session</span><div class="input-wrap"><input id="dlgAvant" type="text" data-num inputmode="decimal"><span class="unit">K</span></div></label>' +
+      '<label class="field"><span>Valeur estimée du stock de runes après la session</span><div class="input-wrap"><input id="dlgApres" type="text" data-num inputmode="decimal"><span class="unit">K</span></div></label>' +
+      '<div class="card"><div class="k">Coût de cette session</div><div class="v" id="dlgGain">–</div></div>' +
+      '<div class="actions"><button class="btn-s" data-d="fm-ok">✓ Enregistrer la session</button>' +
+      (n ? '<button class="btn-s alt" data-d="fm-undo">↩ Annuler la dernière session</button>' : '') +
+      '<button class="btn-s alt" data-d="close">Fermer</button></div>' +
+      '<div class="msg ' + (note ? 'ok' : '') + '" id="dlgMsg" style="margin:8px 0 0">' + (note ? esc(note) : '') + '</div>', '#e0813a');
+  }
+  function dlgFmCost() {
+    var a = document.getElementById('dlgAvant'), b = document.getElementById('dlgApres');
+    return { used: a.value !== '' || b.value !== '', cost: nv(a.value) - nv(b.value) };
+  }
+  dlgEl.addEventListener('input', function (ev) {
+    var id = ev.target.id;
+    if (id === 'dlgPrice') {
+      var e = dlgCur && findEntry(dlgCur.kind, dlgCur.id), pr = nv(ev.target.value);
+      document.getElementById('dlgPrev').innerHTML = e && pr > 0 ? invPrevText(pr, entryCost(e)) : '';
+    } else if (id === 'dlgAvant' || id === 'dlgApres') {
+      var c = dlgFmCost(), g = document.getElementById('dlgGain');
+      if (c.used) setSigned(g, (c.cost > 0 ? '−' : (c.cost < 0 ? '+' : '')) + fmtInt(Math.abs(c.cost)) + ' K', -c.cost);
+      else { g.textContent = '–'; g.className = 'v'; }
+    }
+  });
+  dlgEl.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-d]') : null;
+    if (!b || !dlgCur) return;
+    var d = b.dataset.d, kind = dlgCur.kind, id = dlgCur.id, e = findEntry(kind, id);
+    if (d === 'close') { dlgClose(); return; }
+    if (!e) { dlgClose(); return; }
+    if (d === 'fm') { dlgClose(); fmSelect(id); }
+    else if (d === 'shot-add') shotPick(kind, id);
+    else if (d === 'shot-del') { shotDel(kind, id); refreshViews(); dlgChoice(kind, id); }
+    else if (d === 'shot-view') shotView(kind, id, true);
+    else if (d === 'back') dlgChoice(kind, id);
+    else if (d === 'hdv') dlgHdv(kind, id);
+    else if (d === 'rm') {
+      if (!window.confirm('Supprimer « ' + e.it.name + ' » ?')) return;
+      removeEntry(kind, id); dlgClose(); refreshViews();
+    } else if (d === 'hdv-ok') {
+      var pr = nv(document.getElementById('dlgPrice').value), name = e.it.name;
+      if (!(pr > 0)) { setMsg(document.getElementById('dlgMsg'), 'Indique le prix de vente de « ' + name + ' ».', 'err'); return; }
+      updateEntry(kind, id, function (it) { delete it.inv; it.price = pr; it.prix = String(pr); it.date = new Date().toISOString(); });
+      dlgClose(); refreshViews();
+      setMsg(document.getElementById('invMsg'), '« ' + name + ' » est maintenant dans l\'onglet Hôtel de vente.', 'ok');
+    } else if (d === 'fm-ok') {
+      var c = dlgFmCost();
+      if (!c.used) { setMsg(document.getElementById('dlgMsg'), 'Saisis la valeur de ton stock de runes avant et après la session.', 'err'); return; }
+      updateEntry(kind, id, function (it) {
+        it.fmLog = (it.fmLog || []).concat([{ cost: c.cost, date: new Date().toISOString() }]);
+        it.fmCost = (+it.fmCost || 0) + c.cost;
+      });
+      refreshViews();
+      dlgFm(kind, id, 'Session enregistrée : ' + (c.cost >= 0 ? '−' : '+') + fmtInt(Math.abs(c.cost)) + ' K. Tu peux en enchaîner une autre.');
+    } else if (d === 'fm-undo') {
+      if (!e.it.fmLog || !e.it.fmLog.length) return;
+      updateEntry(kind, id, function (it) {
+        var last = it.fmLog.pop();
+        it.fmCost = (+it.fmCost || 0) - (+last.cost || 0);
+        if (!it.fmLog.length) { delete it.fmLog; delete it.fmCost; }
+      });
+      refreshViews();
+      dlgFm(kind, id, 'Dernière session annulée.');
+    }
+  });
+
+  // Glisser-déposer : objet d'inventaire -> Forgemagie / HDV ; objet de l'atelier ou de l'HDV (poignée ⠿) -> Inventaire
+  var DROPS = { tile: ['fm'], at: ['inv'] };
+  var drag = null;
+  function dropAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    var z = el && el.closest ? el.closest('[data-drop]') : null;
+    return z && z.dataset.drop && DROPS[drag.type].indexOf(z.dataset.drop) >= 0 ? z : null;
+  }
+  function dragStart(x, y) {
+    drag.on = true;
+    var g;
+    if (drag.type === 'tile') g = drag.el.cloneNode(true);
+    else { g = document.createElement('div'); g.className = 'tile'; g.innerHTML = '<span class="tn">' + esc(drag.name) + '</span>'; }
+    g.classList.add('ghost'); document.body.appendChild(g);
+    drag.ghost = g; drag.el.classList.add('dragging');
+    DROPS[drag.type].forEach(function (z) { document.querySelectorAll('[data-drop="' + z + '"]').forEach(function (n) { n.classList.add('can'); }); });
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    dragMove(x, y);
+  }
+  function dragMove(x, y) {
+    drag.ghost.style.left = x + 'px'; drag.ghost.style.top = y + 'px';
+    var z = dropAt(x, y);
+    document.querySelectorAll('[data-drop].hot').forEach(function (n) { if (n !== z) n.classList.remove('hot'); });
+    if (z) z.classList.add('hot');
+  }
+  function dragEnd() {
+    if (!drag) return;
+    clearTimeout(drag.timer);
+    if (drag.ghost) drag.ghost.remove();
+    drag.el.classList.remove('dragging');
+    document.querySelectorAll('[data-drop].can, [data-drop].hot').forEach(function (n) { n.classList.remove('can'); n.classList.remove('hot'); });
+    drag = null;
+  }
+  document.addEventListener('pointerdown', function (ev) {
+    if (ev.button > 0 || drag || !ev.target.closest) return;
+    var tile = ev.target.closest('.tile:not(.ghost)'), h = tile ? null : ev.target.closest('.dh');
+    var d;
+    if (tile) d = { type: 'tile', el: tile, kind: tile.dataset.k, id: +tile.dataset.id };
+    else if (h) {
+      var card = h.closest('.at-item, .hdv-item'); if (!card) return;
+      var nm = card.querySelector('.at-name, .n span, b'); 
+      d = card.classList.contains('at-item')
+        ? { type: 'at', el: card, id: card.dataset.id }
+        : { type: 'hdv', el: card, kind: card.dataset.k, id: +card.dataset.id };
+      d.name = (nm ? nm.textContent : '') || 'Objet';
+    } else return;
+    d.x0 = ev.clientX; d.y0 = ev.clientY; d.on = false; d.pt = ev.pointerType; d.pid = ev.pointerId;
+    drag = d;
+    if (ev.pointerType !== 'mouse') {
+      drag.timer = setTimeout(function () { if (drag === d && !d.on) dragStart(d.x0, d.y0); }, 260);
+    } else if (h) ev.preventDefault();
+  });
+  document.addEventListener('pointermove', function (ev) {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    if (!drag.on) {
+      if (Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) > 6) {
+        if (drag.pt === 'mouse') dragStart(ev.clientX, ev.clientY); else dragEnd();   // au doigt : c'est un défilement
+      }
+      return;
+    }
+    dragMove(ev.clientX, ev.clientY);
+  });
+  document.addEventListener('pointerup', function (ev) {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    var d = drag, moved = Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0) > 6;
+    var z = d.on ? dropAt(ev.clientX, ev.clientY) : null;
+    dragEnd();
+    var zone = z && z.dataset.drop;
+    if (zone === 'fm') fmSelect(d.id);
+    else if (zone === 'hdv') dlgHdv(d.kind, d.id);
+    else if (zone === 'inv') {
+      if (d.type === 'at') {
+        var a = atSaved(), idx = -1; a.forEach(function (it, i) { if (String(it.id) === d.id) idx = i; });
+        if (idx >= 0) atCraft(a, idx, ev.shiftKey ? atQty(a[idx].qty) : 1);
+      } else if (d.type === 'hdv') hdvUnlist(d.kind, d.id);
+    } else if (!moved && d.type === 'tile') dlgChoice(d.kind, d.id);
+  });
+  document.addEventListener('pointercancel', function () { dragEnd(); });
+  document.addEventListener('touchmove', function (ev) { if (drag && drag.on && ev.cancelable) ev.preventDefault(); }, { passive: false });
+  hdvEl.inv.addEventListener('contextmenu', function (ev) { if (ev.target.closest && ev.target.closest('.tile')) ev.preventDefault(); });
+  hdvEl.inv.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
 
   // ----- Dashboard -----
   var DONUT_COLORS = ['#4e97c0', '#c4896d', '#7bb87a', '#b48ad0', '#d6b85a', '#6fb7b0', '#c76f87'];
@@ -2728,7 +3270,7 @@
       var unit = 0;
       (it.rows || []).forEach(function (r) { unit += nv(r.qty) * nv(r.price); });
       var n = atQty(it.qty);
-      return '<div class="at-item" data-id="' + esc(it.id) + '">' + imgTag(it.icon, '') +
+      return '<div class="at-item" data-id="' + esc(it.id) + '"><span class="dh" title="Glisse vers l\'Inventaire quand il est crafté">⠿</span>' + imgTag(it.icon, '') +
         '<div class="at-name">' + esc(it.name || 'Sans nom') + '<small>' + rows + ' ressource' + (rows > 1 ? 's' : '') + '</small></div>' +
         (unit > 0 ? '<div class="at-cost"><b>' + fmtInt(unit * n) + ' K</b><small>' + fmtInt(unit) + ' K l\'unité</small></div>' : '') +
         '<div class="at-step"><button data-at="minus" aria-label="Moins">−</button>' +
@@ -2736,6 +3278,7 @@
         '<button data-at="plus" aria-label="Plus">+</button></div>' +
         '<button class="at-x" data-at="del" aria-label="Retirer">✕</button>' +
         '<div class="at-act"><button class="btn-s" data-at="crafted">✓ Crafté</button>' +
+        '<button type="button" class="btn-s alt" data-recipe="' + esc(it.name || '') + '" title="Copie la commande à coller dans le chat du jeu">💬 Recette</button>' +
         (n > 1 ? '<button class="btn-s alt" data-at="craftedall">✓ Tout crafté (' + n + ')</button>' : '') + '</div></div>';
     }).join('');
 
@@ -2878,7 +3421,7 @@
   function syncPack() {
     var data = {};
     bkKeys().forEach(function (k) {
-      if (SYNC_SKIP[k]) return;
+      if (SYNC_SKIP[k] || k.indexOf('ku_shot_') === 0) return;
       try { data[k] = localStorage.getItem(k); } catch (e) {}
     });
     var json = JSON.stringify({ app: 'KamasUltra', version: 1, date: new Date().toISOString(), data: data });
@@ -3047,6 +3590,7 @@
     Object.keys(payload.data).forEach(function (k) {
       var v = payload.data[k];
       if (k.indexOf(BK_PREFIX) !== 0 || typeof v !== 'string') return;
+      if (k.indexOf('ku_shot_') === 0 && (!/^ku_shot_(craft|flip)_\d+$/.test(k) || v.length > 600000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v))) return;
       if (k === 'ku_invest' || k === 'ku_flips' || k === 'ku_atelier') clean[k] = cleanList(v);
       else if (k === 'ku_iv_draft' || k === 'ku_fl_draft') { var c = cleanDraft(v); if (c) clean[k] = c; }
       else clean[k] = v;
@@ -3114,10 +3658,52 @@
   document.querySelectorAll('[data-num]').forEach(function (i) { i.value = fmtField(i.value); });
 
   kuReady = true;
+  try {
+    var live = {};
+    hdvEntries().forEach(function (e) { live[shotKey(e.kind, e.it.id)] = 1; });
+    Object.keys(shotIndex()).forEach(function (k) { if (!live[k]) { localStorage.removeItem(k); delete shotIdx[k]; } });
+  } catch (e) {}
   refreshViews();
   almLoad(false);
   syncReceive();
   window.addEventListener('hashchange', syncReceive); // lien scanné pendant que le site est déjà ouvert
+</script>
+<script>
+  // Braises dorées qui montent doucement (désactivé si l'animation est réduite ou l'onglet masqué)
+  (function () {
+    var c = document.getElementById('bgc'); if (!c || !c.getContext) return;
+    var ctx = c.getContext('2d'), W = 0, H = 0, ps = [], raf = 0, last = 0;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    function size() {
+      W = c.width = window.innerWidth; H = c.height = window.innerHeight;
+      var n = Math.round(Math.min(60, Math.max(18, W * H / 38000)));
+      while (ps.length < n) ps.push(spawn(true));
+      ps.length = n;
+    }
+    function spawn(any) {
+      return { x: Math.random() * W, y: any ? Math.random() * H : H + 10, r: .6 + Math.random() * 1.8, v: 8 + Math.random() * 18, a: .15 + Math.random() * .45, p: Math.random() * 6.28, s: .4 + Math.random() * .8 };
+    }
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      if (t - last < 33) return;
+      var dt = Math.min(.1, (t - last) / 1000); last = t;
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < ps.length; i++) {
+        var q = ps[i];
+        q.y -= q.v * dt; q.x += Math.sin(t / 1000 * q.s + q.p) * 8 * dt;
+        if (q.y < -10) ps[i] = q = spawn(false);
+        var f = Math.min(1, Math.max(0, q.y / (H * .25)));
+        ctx.globalAlpha = q.a * (.5 + .5 * Math.sin(t / 700 * q.s + q.p)) * f;
+        ctx.fillStyle = '#f0c36a';
+        ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.28); ctx.fill();
+      }
+    }
+    function start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    size(); window.addEventListener('resize', size);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+    start();
+  })();
 </script>
 </body>
 </html>
