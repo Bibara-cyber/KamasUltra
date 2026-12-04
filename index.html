@@ -47,6 +47,38 @@
   #burger:hover { box-shadow: 0 0 12px rgba(74,144,194,.4); transform: scale(1.05); }
   #curTab { padding: 5px 12px; border-radius: 999px; color: #dbe9f5; background: linear-gradient(90deg, rgba(74,144,194,.2), rgba(74,144,194,.05)); box-shadow: inset 0 0 0 1px rgba(74,144,194,.35); }
   #curTab:empty { display: none; }
+  /* ---------- Visite guidée ---------- */
+  #tourBtn { margin-left: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; opacity: .6; flex: none; padding: 0; transition: opacity .2s, box-shadow .2s, color .2s; }
+  #tourBtn:hover { opacity: 1; color: #fff; box-shadow: 0 0 10px rgba(74,144,194,.5); }
+  #curTab:empty + #tourBtn { margin-left: auto; }
+  #tourOv { position: fixed; inset: 0; z-index: 1200; display: none; }
+  #tourOv.on { display: block; }
+  #tourHole { position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(6,8,12,.78), 0 0 0 2px rgba(74,144,194,.9), 0 0 22px 4px rgba(74,144,194,.45); transition: all .3s ease; pointer-events: none; animation: tourPulse 2.2s ease-in-out infinite; }
+  #tourHole.none { box-shadow: 0 0 0 9999px rgba(6,8,12,.78); animation: none; }
+  @keyframes tourPulse { 0%,100% { box-shadow: 0 0 0 9999px rgba(6,8,12,.78), 0 0 0 2px rgba(74,144,194,.9), 0 0 14px 2px rgba(74,144,194,.3); } 50% { box-shadow: 0 0 0 9999px rgba(6,8,12,.78), 0 0 0 2px rgba(74,144,194,1), 0 0 26px 6px rgba(74,144,194,.55); } }
+  #tourPop { position: fixed; width: 380px; max-width: calc(100vw - 24px); background: rgba(24,26,30,.96); border: 1px solid rgba(74,144,194,.5); border-radius: 14px; padding: 16px 18px 14px; box-shadow: 0 12px 40px rgba(0,0,0,.55); transition: top .3s ease, left .3s ease, opacity .2s; animation: tourIn .3s ease; }
+  @keyframes tourIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  #tourPop, #tourPop * { box-sizing: border-box; }
+  #tourPop .tr { flex-wrap: wrap; row-gap: 10px; }
+  #tourPop .dots { flex: 1 1 100%; margin-bottom: 2px; }
+  #tourPop .tskip { margin-right: auto; }
+  #tourPop h3 { margin: 0 0 6px; font-size: 17px; color: #fff; }
+  #tourPop p { margin: 0 0 14px; color: #c9ced6; font-size: 14px; line-height: 1.55; }
+  #tourPop p b { color: #fff; }
+  #tourPop .tr { display: flex; align-items: center; gap: 8px; }
+  #tourPop .dots { display: flex; gap: 5px; }
+  #tourPop .dots i { width: 6px; height: 6px; border-radius: 50%; background: #3a3f48; transition: background .2s, transform .2s; }
+  #tourPop .dots i.on { background: var(--accent); transform: scale(1.3); }
+  #tourPop button { width: auto; padding: 8px 14px; font-size: 14px; }
+  #tourPop .tskip { background: none; border: 0; color: var(--muted); padding: 8px 6px; cursor: pointer; }
+  #tourPop .tskip:hover { color: #fff; }
+  #tourPop .tprev { background: var(--field); border: 0; color: var(--text); border-radius: 8px; cursor: pointer; }
+  #tourPop .tnext { background: var(--accent); border: 0; color: #fff; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  #tourPop.center { left: 50%; top: 50%; transform: translate(-50%, -50%); animation: none; width: 400px; text-align: center; }
+  #tourPop.center .tr { justify-content: center; }
+  #tourPop.center .dots { display: none; }
+  @media (prefers-reduced-motion: reduce) { #tourHole, #tourPop { animation: none; transition: none; } }
+
   @media (prefers-reduced-motion: reduce) { header::after { animation: none; } }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; white-space: nowrap; }
   .brand { cursor: pointer; }
@@ -588,7 +620,9 @@
     <button data-tab="feedback">Feedback 💬</button>
   </nav>
   <span id="curTab"></span>
+  <button id="tourBtn" type="button" aria-label="Visite guidée" title="Visite guidée">?</button>
 </header>
+<div id="tourOv"><div id="tourHole" class="none"></div><div id="tourPop" role="dialog" aria-modal="true" aria-live="polite"></div></div>
 <div id="calcbar" class="subbar" role="navigation" aria-label="Calculateurs">
   <button type="button" data-calcgo="calc-runes">Runes</button>
   <button type="button" data-calcgo="calc-transc">Runes songes</button>
@@ -1110,12 +1144,6 @@
       <div class="msg" id="bkMsg" style="margin:8px 0 0"></div>
     </div>
 
-    <div class="iv-sec">
-      <div class="section-title">💻 Version locale (hors ligne)</div>
-      <p class="expl">Un seul fichier à garder sur ton ordinateur ou ton téléphone : double-clique dessus pour l'ouvrir dans ton navigateur, sans Internet (les recherches DofusDB et l'Almanax en ont besoin). Le site en ligne n'est pas modifié. Pour retrouver tes données dans la version locale, passe par la sauvegarde par fichier ci-dessus.</p>
-      <div class="actions" style="margin-top:0"><button class="btn-s" id="localDl">⬇️ Télécharger la version locale</button></div>
-      <div class="msg" id="localMsg" style="margin:8px 0 0"></div>
-    </div>
   </section>
 
   <section id="feedback">
@@ -2174,21 +2202,6 @@
   document.querySelectorAll('#calcbar [data-calcgo]').forEach(function (b) {
     b.addEventListener('click', function () { showCalc(b.dataset.calcgo); window.scrollTo(0, 0); });
   });
-  (function () {
-    var btn = document.getElementById('localDl'), msg = document.getElementById('localMsg');
-    btn.addEventListener('click', function () {
-      if (location.protocol === 'file:') { setMsg(msg, 'Tu utilises déjà la version locale.', 'ok'); return; }
-      setMsg(msg, 'Préparation…', '');
-      fetch(location.href.split('#')[0].split('?')[0], { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' }));
-        a.download = 'KamasUltra.html';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-        setMsg(msg, 'Fichier KamasUltra.html téléchargé.', 'ok');
-      }).catch(function () { setMsg(msg, 'Téléchargement impossible pour le moment.', 'err'); });
-    });
-  })();
   (function () {
     var br = document.getElementById('brand');
     function home() { goTo('dashboard'); navOpen(false); window.scrollTo(0, 0); }
@@ -3843,6 +3856,95 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
     start();
   })();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'ku_tour';
+  var ov = document.getElementById('tourOv'), hole = document.getElementById('tourHole'), pop = document.getElementById('tourPop');
+  var steps = [
+    { c: 1, t: 'Bienvenue sur KamasUltra 👋', x: 'Le site suit le parcours d\'un objet : tu le <b>craftes</b>, tu le prépares dans l\'<b>Atelier</b>, il arrive en <b>Inventaire</b>, tu peux le <b>forgemager</b>, puis le <b>mettre en vente</b> à l\'Hôtel de vente. À chaque étape son coût s\'accumule, pour connaître ton vrai bénéfice. Une visite rapide ?' },
+    { sel: '#nav', nav: 1, t: 'Le menu', x: 'Toutes les sections sont ici, dans l\'ordre du parcours. Sur petit écran, il s\'ouvre avec le bouton ☰.' },
+    { sel: '#dashboard', click: '[data-tab="dashboard"]', t: 'Dashboard 🚀', x: '<b>Le but :</b> voir où tu en es d\'un coup d\'œil.<br>• <b>Bénéfices en attente</b> : ce que rapporteront tes objets en vente, après coûts, taxe de 2 % et frais d\'actualisation.<br>• La répartition entre <b>Craft</b> et <b>Achat-revente</b>.<br>• Tes <b>ventes</b> de la semaine ou du mois.' },
+    { sel: '#wsCr', click: '[data-nav="craft"]', t: 'Craft 🔨', x: '<b>Le but :</b> savoir combien te coûte un objet <i>avant</i> de le fabriquer.<br>Cherche l\'objet : sa recette se remplit. Saisis le prix de chaque ressource à l\'HDV (la touche Tab passe de prix en prix). Le <b>coût de craft</b> s\'affiche en bas, selon la quantité voulue.<br>• <b>⚡ Craft rapide</b> : l\'objet va directement dans l\'Inventaire, avec son coût.<br>• <b>🛠️ Ajouter à l\'Atelier</b> : tu prépares le craft.' },
+    { sel: '#wsAt', t: 'Atelier 🛠️', x: '<b>Le but :</b> préparer tes crafts et tes achats.<br>Les objets à fabriquer se regroupent en une <b>liste de courses</b> : ressources, quantités et coût total. Indique ton <b>stock</b> pour ne voir que le « reste à acheter », et clique sur une ligne pour la cocher une fois achetée.<br>• <b>Crafté</b> : l\'objet part dans l\'Inventaire avec son coût.' },
+    { sel: '#wsInv', click: '[data-nav="poste"]', t: 'Inventaire 📦', x: '<b>Le but :</b> garder la trace de tes objets fabriqués avec leur coût (craft, puis forgemagie).<br>Glisse un objet vers <b>Forgemagie</b> ou vers <b>Mettre en vente</b>. Un simple clic ouvre aussi un menu.' },
+    { sel: '#wsFm', t: 'Forgemagie 🪄', x: '<b>Le but :</b> savoir ce que te coûte une session de forgemagie.<br>Glisse l\'objet ici, puis note la <b>valeur estimée de ton stock de runes avant et après</b> la session. La différence s\'ajoute au coût de l\'objet : c\'est toujours un coût. Tu peux joindre une capture du jet, puis <b>Enregistrer la session</b>.' },
+    { sel: '#wsSell', t: 'Mettre en vente 🏷️', x: '<b>Le but :</b> envoyer un objet à l\'Hôtel de vente.<br>Glisse-le ici et indique son prix de vente : il apparaît dans l\'HDV avec son coût total (craft + forgemagie).' },
+    { sel: '#hdv', click: '[data-nav="hdv"]', t: 'Hôtel de vente 🏷️', x: '<b>Le but :</b> suivre tes objets en vente.<br>Chaque objet affiche son prix, la taxe, son coût total et son <b>bénéfice estimé</b>. Actualise les prix quand ils changent. Une fois vendu, l\'objet passe dans « Vendus » et alimente le Dashboard.' },
+    { sel: '#investissements', click: '[data-nav="flip"]', t: 'Achat-revente 🔁', x: '<b>Le but :</b> suivre les objets que tu n\'as pas fabriqués : acheter pas cher, revendre plus cher.<br>Note le nom, le <b>prix d\'achat</b> et le <b>prix de vente visé</b> (au lot si besoin). Le <b>bénéfice net</b> est calculé après taxe, puis l\'objet rejoint l\'Hôtel de vente.' },
+    { sel: '#calculateurs', click: '[data-tab="calculateurs"]', t: 'Calculateurs 🧮', x: '<b>Le but :</b> des outils de calcul rapides, indépendants du reste.<br>• <b>Runes</b> et <b>runes songes</b><br>• <b>Alliances</b><br>• <b>Montures</b> (rentabilité)<br>• <b>Parchemins</b>' },
+    { sel: '#sauvegarde', click: '[data-tab="sauvegarde"]', t: 'Synchronisation et sauvegarde 💾', x: '<b>Le but :</b> ne jamais perdre tes données.<br>Elles sont enregistrées <b>sur cet appareil</b>, dans ton navigateur. Télécharge une <b>sauvegarde</b>, restaure-la, ou copie un <b>lien de transfert</b> pour retrouver tout sur un autre appareil.' },
+    { sel: '#tourBtn', click: '[data-tab="dashboard"]', t: 'C\'est terminé !', x: 'Tu peux relancer cette visite à tout moment avec le petit « ? » en haut à droite. Bon jeu !', last: 1 }
+  ];
+  var i = 0, active = false;
+  function done() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+  function seen() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function wide() { return window.innerWidth >= 1200; }
+  function setNav(open) { if (!wide()) document.body.classList.toggle('nav-open', open); }
+  function close() {
+    active = false; ov.classList.remove('on'); setNav(false); done();
+    window.removeEventListener('resize', place); document.removeEventListener('keydown', onKey, true);
+    var d = document.querySelector('#nav [data-tab="dashboard"]'); if (d) d.click();
+    window.scrollTo(0, 0);
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  }
+  function go(d) { if (i + d < 0) return; if (i + d >= steps.length) { close(); return; } i += d; show(); }
+  function render(st) {
+    var dots = '';
+    if (!st.c) for (var k = 0; k < steps.length; k++) dots += '<i' + (k === i ? ' class="on"' : '') + '></i>';
+    pop.className = st.c ? 'center' : '';
+    pop.innerHTML = '<h3>' + st.t + '</h3><p>' + st.x + '</p><div class="tr"><span class="dots">' + dots + '</span>' +
+      '<button type="button" class="tskip" data-t="skip">' + (st.last ? '' : (st.c ? 'Passer la visite' : 'Passer')) + '</button>' +
+      (i > 0 ? '<button type="button" class="tprev" data-t="prev">Précédent</button>' : '') +
+      '<button type="button" class="tnext" data-t="next">' + (st.c ? 'Commencer' : (st.last ? 'Terminer' : 'Suivant')) + '</button></div>';
+    var sk = pop.querySelector('.tskip'); if (sk && !sk.textContent) sk.remove();
+  }
+  function place() {
+    var st = steps[i], el = st.sel ? document.querySelector(st.sel) : null;
+    if (!el || !el.offsetParent && getComputedStyle(el).position !== 'fixed') { hole.className = 'none'; hole.style.cssText = 'left:50%;top:50%;width:0;height:0'; if (!st.c) { pop.style.left = Math.max(12, (window.innerWidth - pop.offsetWidth) / 2) + 'px'; pop.style.top = Math.max(12, (window.innerHeight - pop.offsetHeight) / 2) + 'px'; } else { pop.style.left = pop.style.top = ''; } return; }
+    var r = el.getBoundingClientRect(), pad = 6;
+    var top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
+    var h = Math.min(window.innerHeight - top - 4, r.height + pad * 2), w = Math.min(window.innerWidth - left - 4, r.width + pad * 2);
+    hole.className = ''; hole.style.cssText = 'left:' + left + 'px;top:' + top + 'px;width:' + w + 'px;height:' + h + 'px';
+    var pw = pop.offsetWidth, ph = pop.offsetHeight, px, py;
+    if (left + w + 16 + pw <= window.innerWidth) { px = left + w + 16; py = top; }
+    else if (left - 16 - pw >= 0) { px = left - 16 - pw; py = top; }
+    else if (top + h + 16 + ph <= window.innerHeight) { px = left; py = top + h + 16; }
+    else { px = 12; py = window.innerHeight - ph - 12; }   /* grande cible : bulle posée en bas, par-dessus */
+    if (w > window.innerWidth * 0.6 && h > window.innerHeight * 0.5) { px = window.innerWidth - pw - 24; py = window.innerHeight - ph - 24; }
+    pop.style.left = Math.min(Math.max(12, px), window.innerWidth - pw - 12) + 'px';
+    pop.style.top = Math.min(Math.max(12, py), window.innerHeight - ph - 12) + 'px';
+  }
+  function show() {
+    var st = steps[i];
+    if (st.click) { var b = document.querySelector('#nav ' + st.click); if (b) b.click(); }
+    setNav(!!st.nav);
+    render(st);
+    var el = st.sel ? document.querySelector(st.sel) : null;
+    if (el && !st.nav) { try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    setTimeout(function () { if (active) place(); }, 120);
+    place();
+  }
+  function start() {
+    if (active) return;
+    active = true; i = 0; ov.classList.add('on');
+    window.addEventListener('resize', place); document.addEventListener('keydown', onKey, true);
+    show();
+  }
+  pop.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-t]') : null; if (!b) return;
+    if (b.dataset.t === 'skip') close(); else go(b.dataset.t === 'next' ? 1 : -1);
+  });
+  document.getElementById('tourBtn').addEventListener('click', start);
+  window.kuTour = start;
+  if (!seen()) setTimeout(start, 700);
+})();
 </script>
 </body>
 </html>
