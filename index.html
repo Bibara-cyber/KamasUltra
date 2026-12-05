@@ -430,11 +430,15 @@
   .tile img.ti { width: 52px; height: 52px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
   .tile .tph { font-size: 38px; line-height: 52px; }
   .tile img.tshot { width: 100%; height: 56px; object-fit: cover; object-position: top left; border-radius: 8px; border: 1px solid #3b3f48; background: #111; pointer-events: none; -webkit-user-drag: none; }
-  .fm-shotrow { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin: 0 0 8px; }
-  .fm-shotrow .shot-row { flex-direction: column; margin: 0; flex: 1 1 150px; min-width: 150px; }
-  .fm-shotrow .shot-row .btn-s { width: 100%; text-align: left; }
+  .fm-paste { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 64px; padding: 10px; margin: 0 0 8px; border: 2px dashed #5a4a38; border-radius: 12px; color: #e8b27d; font-size: 14px; font-weight: 600; background: rgba(224,129,58,.06); cursor: pointer; outline: none; transition: border-color .2s, background .2s, box-shadow .2s; }
+  .fm-paste:hover, .fm-paste:focus { border-color: var(--sc); background: rgba(224,129,58,.14); box-shadow: 0 0 14px rgba(224,129,58,.25); }
+  .fm-paste.sm { min-height: 0; margin: 0; padding: 8px 10px; font-size: 13px; border-width: 1px; }
+  .fm-tools { display: flex; gap: 8px; margin: 0 0 8px; flex-wrap: wrap; }
+  .fm-tools .fm-paste { flex: 1 1 140px; margin: 0; }
+  .fm-tools .btn-s { flex: none; padding: 8px 12px; font-size: 13px; }
+  #wsFm .fm-shotbox { width: 100%; }
   .fm-shotbox { display: flex; justify-content: center; margin: 0; flex: 0 1 auto; max-width: 100%; padding: 8px; border: 1px solid var(--border); border-left: 3px solid var(--sc); border-radius: 12px; background: #15171b; }
-  .fm-shotbox img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(36vh, 320px); object-fit: contain; border-radius: 8px; cursor: zoom-in; transition: transform .2s ease, box-shadow .2s ease; }
+  .fm-shotbox img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(30vh, 280px); object-fit: contain; border-radius: 8px; cursor: zoom-in; transition: transform .2s ease, box-shadow .2s ease; }
   .fm-shotbox img:hover { box-shadow: 0 0 0 1px var(--sc), 0 8px 22px rgba(0,0,0,.5); }
   .tile .tn { font-size: 12px; font-weight: 600; text-align: center; line-height: 1.2; width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .tile .tc { font-size: 11px; color: var(--muted); }
@@ -456,11 +460,11 @@
 
   /* ===== Poste de travail (PC) : Atelier | Inventaire | Forgemagie + HDV sur le même écran ===== */
   body.wide main { max-width: none; padding: 14px 18px 18px; }
-  .ws { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(380px, 1fr); gap: 16px; align-items: start; }
+  .ws { display: grid; grid-template-columns: minmax(320px, 0.85fr) minmax(400px, 1.15fr); gap: 16px; align-items: start; }
   .ws-col { position: relative; min-width: 0; max-height: calc(100vh - var(--hh, 57px) - 110px); overflow-y: auto; padding: 2px 6px 2px 2px; }
   .ws-right { display: flex; flex-direction: column; gap: 14px; max-height: none; overflow: visible; height: calc(100vh - var(--hh, 57px) - 110px); padding: 0; }
   .ws-right .ws-box { overflow-y: auto; min-height: 0; padding: 4px 6px 4px 4px; }
-  #wsFm { flex: 0 1 auto; max-height: 62%; }
+  #wsFm { flex: 0 1 auto; }
   #wsHdv { flex: 1 1 0; }
   #wsFm .fm-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   #wsFm .fm-in .input-wrap, #wsFm .fm-in input, #wsFm .fm-in select { min-width: 0; max-width: 100%; }
@@ -472,11 +476,19 @@
   #wsFm .iv-sec:not(.fm-in) .result { display: flex; gap: 10px; flex-wrap: wrap; }
   #wsFm .iv-sec:not(.fm-in) .actions { margin-top: 10px; }
   #wsFm .fm-in .field { margin-bottom: 8px; }
-  #wsFm { max-height: 68%; }
+  #wsFm { max-height: none; container-type: inline-size; }
   #wsFm .card { padding: 8px 12px; min-width: 0; flex: 1 1 120px; }
   #wsFm .card .k { font-size: 12px; }
   #wsFm .card .v { font-size: 20px; }
   #wsFm .fm-in .field > span { font-size: 13px; }
+  @container (min-width: 700px) {
+    #wsFm .fm-in { grid-template-columns: minmax(240px, 42%) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+    #wsFm .fm-in > #fmItemCard { grid-column: 1; grid-row: 1 / span 3; }
+    #wsFm .fm-in > label.field { grid-column: 2 !important; }
+    #wsFm .fm-in > label.field:nth-of-type(1) { grid-row: 1; margin-top: 44px; }
+    #wsFm .fm-in > label.field:nth-of-type(2) { grid-row: 2; }
+    #wsFm .fm-shotbox img { max-height: min(36vh, 380px); }
+  }
   #wsAt .at-item .at-name, #wsAt .at-item > div:not(.at-act):not(.at-step) { flex: 1 1 130px; min-width: 130px; }
   .ws-box { position: relative; padding: 4px; border-radius: 14px; }
   #wsAt { --sc: #5b9bd5; } #wsFm { --sc: #e0813a; } #wsInv { --sc: #4fb3a5; } #wsHdv { --sc: #5cb85c; }
@@ -802,24 +814,24 @@
 
   <section id="inventaire">
     <h2>Inventaire 📦</h2>
-    <p class="opt" style="margin-top:0">Glisse un objet vers 🪄 Forgemagie ou 🏷️ Mettre en vente (à droite). Un simple clic ouvre aussi un menu.</p>
+    <p class="opt" style="margin-top:0">Glisse un objet vers 🪄 Forgemagie ou 🏷️ Mettre en vente (en dessous). Un simple clic ouvre aussi un menu.</p>
     <div class="msg" id="invMsg"></div>
     <div id="hdvInv"></div>
   </section>
 
   <section id="poste">
   <div class="ws">
-    <div class="ws-col" id="wsInv" data-drop="inv">
-      <h3 class="ws-h">📦 Inventaire <span class="cnt" id="cntInv"></span></h3>
-    </div>
     <div class="ws-stack">
-      <div class="ws-col" id="wsFm" data-drop="fm">
-        <h3 class="ws-h">🪄 Forgemagie</h3>
+      <div class="ws-col" id="wsInv" data-drop="inv">
+        <h3 class="ws-h">📦 Inventaire <span class="cnt" id="cntInv"></span></h3>
       </div>
       <div class="ws-col" id="wsSell" data-drop="hdv">
         <h3 class="ws-h">🏷️ Mettre en vente</h3>
         <div class="sell-zone">⬇ Glisse ici un objet de l'Inventaire : il ira dans l'Hôtel de vente</div>
       </div>
+    </div>
+    <div class="ws-col" id="wsFm" data-drop="fm">
+      <h3 class="ws-h">🪄 Forgemagie</h3>
     </div>
   </div>
 </section>
@@ -2419,9 +2431,9 @@
       var shot = shotGet('craft', cur.it.id);
       fmEl.card.innerHTML = '<div class="fm-head">' + (shot ? '' : (cur.it.icon ? imgTag(cur.it.icon, 'ti') : '<span style="font-size:34px">📦</span>')) + '<span>' + esc(cur.it.name) + '</span>' +
         '<button type="button" class="btn-s alt" data-fm="x" title="Retirer cet objet de la forgemagie">✕ Retirer</button></div>' +
-        '<div class="' + (shot ? 'fm-shotrow' : '') + '">' + (shot ? '<div class="fm-shotbox"><img data-fm="view" alt="Jet de l\'objet" src="' + shot + '"></div>' : '') +
-        '<div class="shot-row"><button type="button" class="btn-s alt" data-fm="add">📷 ' + (shot ? 'Remplacer' : 'Ajouter') + ' la capture du jet</button>' +
-        (shot ? '<button type="button" class="btn-s alt" data-fm="del">Retirer la capture</button>' : '') + '</div></div>';
+        (shot ? '<div class="fm-tools"><div class="fm-paste sm" tabindex="0">📋 Ctrl+V pour remplacer</div><button type="button" class="btn-s alt" data-fm="del">Retirer la capture</button></div>' +
+          '<div class="fm-shotbox"><img data-fm="view" alt="Jet de l\'objet" src="' + shot + '"></div>'
+          : '<div class="fm-paste" tabindex="0">📋 Ctrl+V : colle ici le jet de l\'objet</div>');
     } else {
       fmEl.card.innerHTML = '<div class="fm-empty">⬇ Glisse ici un objet de l\'Inventaire</div>';
     }
@@ -2849,8 +2861,8 @@
   function invTileHtml(e) {
     var it = e.it, n = it.fmLog ? it.fmLog.length : 0, sh = shotHas(e.kind, it.id);
     return '<div class="tile' + (sh ? ' hasshot' : '') + '" data-k="' + e.kind + '" data-id="' + it.id + '" title="' + esc(it.name) + '">' +
-      (n ? '<span class="tb">🪄 ' + n + '</span>' : '') +
-      (sh ? '<img class="tshot" alt="" src="' + shotGet(e.kind, it.id) + '">' : (it.icon ? imgTag(it.icon, 'ti') : '<span class="tph">📦</span>')) +
+      (n ? '<span class="tb">🪄 ' + n + '</span>' : '') + (sh ? '<span class="tsh" title="Capture du jet">📷</span>' : '') +
+      (it.icon ? imgTag(it.icon, 'ti') : '<span class="tph">📦</span>') +
       '<span class="tn">' + esc(it.name) + '</span><span class="tc">' + fmtInt(entryCost(e)) + ' K</span></div>';
   }
   function invGridHtml(list) {
