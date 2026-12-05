@@ -3399,6 +3399,23 @@
     return order.map(function (k) { return map[k]; });
   }
 
+  // Coût unitaire moyen d'un objet de l'Atelier : les ressources déjà en stock ne comptent pas (au prorata si le stock ne couvre qu'une partie)
+  function atUnitCost(it, tot, stock) {
+    var full = 0, real = 0, byKey = {};
+    tot.forEach(function (t) { byKey[t.key] = t.qty; });
+    (it.rows || []).forEach(function (r) {
+      var name = String(r && r.name || '').trim(), q = nv(r && r.qty);
+      if (!name || q <= 0) return;
+      var k = atKey(name), T = byKey[k] || 0, have = Math.max(0, nv(stock[k]));
+      var f = T > 0 ? Math.max(0, T - have) / T : 1, line = q * nv(r.price);
+      full += line; real += line * f;
+    });
+    var base = it.cost != null && isFinite(it.cost) ? +it.cost : full;
+    if (it.lock != null && isFinite(it.lock)) return { v: +it.lock, red: +it.lock < base - 0.5 };
+    var v = full > 0 ? base * (real / full) : base;
+    return { v: v, red: v < base - 0.5 };
+  }
+
   function atRender() {
     var items = atSaved();
     if (!items.length) {
@@ -3407,14 +3424,14 @@
       return;
     }
     atEl.sec.style.display = '';
+    var atTot = atTotals(), atStk = atStock();
     atEl.items.innerHTML = items.map(function (it) {
       var rows = (it.rows || []).filter(function (r) { return r && r.name && nv(r.qty) > 0; }).length;
-      var unit = 0;
-      (it.rows || []).forEach(function (r) { unit += nv(r.qty) * nv(r.price); });
+      var uc = atUnitCost(it, atTot, atStk), unit = Math.round(uc.v);
       var n = atQty(it.qty);
       return '<div class="at-item" data-id="' + esc(it.id) + '"><span class="dh" title="Glisse vers l\'Inventaire quand il est crafté">⠿</span>' + imgTag(it.icon, '') +
         '<div class="at-name">' + esc(it.name || 'Sans nom') + '<small>' + rows + ' ressource' + (rows > 1 ? 's' : '') + '</small></div>' +
-        (unit > 0 ? '<div class="at-cost"><b>' + fmtInt(unit * n) + ' K</b><small>' + fmtInt(unit) + ' K l\'unité</small></div>' : '') +
+        (unit > 0 ? '<div class="at-cost"><b>' + fmtInt(unit * n) + ' K</b><small>' + fmtInt(unit) + ' K l\'unité' + (uc.red ? ' (moy.)' : '') + '</small></div>' : '') +
         '<div class="at-step"><button data-at="minus" aria-label="Moins">−</button>' +
         '<input type="text" inputmode="numeric" data-at="qty" value="' + atQty(it.qty) + '">' +
         '<button data-at="plus" aria-label="Plus">+</button></div>' +
@@ -3445,7 +3462,8 @@
     var rows = (it.rows || []).filter(function (r) { return r && String(r.name || '').trim() && nv(r.qty) > 0; })
       .map(function (r) { return { name: r.name, qty: r.qty, price: r.price, icon: r.icon || null }; });
     var cout = 0; rows.forEach(function (r) { cout += nv(r.qty) * nv(r.price); });
-    var cost = it.cost != null && isFinite(it.cost) ? +it.cost : cout, prix = nv(it.prix);
+    var st = atStock(), cost = atUnitCost(it, atTotals(), st).v, prix = nv(it.prix);
+    var avgCost = cost;
     var inv = ivSaved(), base = Date.now();
     for (var k = n - 1; k >= 0; k--) {
       inv.unshift({
@@ -3456,14 +3474,13 @@
       });
     }
     ivStore(inv);
-    var st = atStock();
     rows.forEach(function (r) {
       var key = atKey(r.name), left = Math.max(0, nv(st[key]) - nv(r.qty) * n);
       if (left > 0) st[key] = left; else delete st[key];
     });
     try { localStorage.setItem('ku_atelier_stock', JSON.stringify(st)); } catch (e) {}
     it.qty = atQty(it.qty) - n;
-    if (it.qty < 1) a.splice(idx, 1);
+    if (it.qty < 1) a.splice(idx, 1); else it.lock = avgCost;   /* les exemplaires restants gardent le même coût moyen */
     atStore(a);
     refreshViews();
     setMsg(document.getElementById('atItemMsg'), n + ' × ' + it.name + ' ajouté' + (n > 1 ? 's' : '') + ' à l\'Inventaire (une ligne par objet). Les ressources utilisées sont retirées de ton stock.', 'ok');
@@ -3537,7 +3554,7 @@
     var cout = 0; r.rows.forEach(function (x) { cout += nv(x.qty) * nv(x.price); });
     var a = atSaved(), found = null;
     a.forEach(function (it) { if (atKey(it.name) === atKey(r.name)) found = it; });
-    if (found) { found.qty = Math.min(9999, atQty(found.qty) + r.n); found.rows = r.rows; found.icon = r.icon || found.icon || null; found.cost = cout; delete found.prix; }
+    if (found) { found.qty = Math.min(9999, atQty(found.qty) + r.n); found.rows = r.rows; found.icon = r.icon || found.icon || null; found.cost = cout; delete found.prix; delete found.lock; }
     else a.push({ id: Date.now(), name: r.name, icon: r.icon, qty: r.n, rows: r.rows, cost: cout });
     atStore(a);
     document.getElementById('ivQty').value = '1';
