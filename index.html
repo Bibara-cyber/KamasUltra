@@ -257,10 +257,10 @@
   .saved-item .n { font-weight: 600; }
   .saved-item .s { font-size: 13px; color: var(--muted); }
   .saved-item .b { display: flex; gap: 8px; }
-  #calcbar { display: none; position: sticky; top: var(--hh, 57px); z-index: 9; gap: 6px; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--border); overflow-x: auto; white-space: nowrap; }
+  #calcbar { display: none; position: sticky; top: var(--hh, 57px); z-index: 9; gap: 6px; padding: 8px 16px; background: rgba(20,20,22,.55); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border-bottom: 1px solid rgba(255,255,255,.08); overflow-x: auto; white-space: nowrap; }
   #calcbar.on { display: flex; }
-  #calcbar button { flex: none; padding: 8px 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--field); color: var(--text); font-size: 14px; cursor: pointer; }
-  #calcbar button.cur { border-color: var(--accent); background: rgba(74,144,194,.18); color: var(--accent); font-weight: 700; }
+  #calcbar button { flex: none; padding: 8px 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: rgba(255,255,255,.05); color: var(--text); font-size: 14px; cursor: pointer; }
+  #calcbar button.cur { border-color: rgba(74,144,194,.7); background: linear-gradient(90deg, rgba(74,144,194,.26), rgba(74,144,194,.08)); box-shadow: 0 0 12px rgba(74,144,194,.25); color: var(--accent); font-weight: 700; }
   .navlinks { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
   .atpane { display: none; }
   .atpane.active { display: block; }
