@@ -429,6 +429,13 @@
   .tile.dragging { opacity: .35; }
   .tile img.ti { width: 52px; height: 52px; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
   .tile .tph { font-size: 38px; line-height: 52px; }
+  .tile img.tshot { width: 100%; height: 56px; object-fit: cover; object-position: top left; border-radius: 8px; border: 1px solid #3b3f48; background: #111; pointer-events: none; -webkit-user-drag: none; }
+  .fm-shotrow { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin: 0 0 8px; }
+  .fm-shotrow .shot-row { flex-direction: column; margin: 0; flex: 1 1 150px; min-width: 150px; }
+  .fm-shotrow .shot-row .btn-s { width: 100%; text-align: left; }
+  .fm-shotbox { display: flex; justify-content: center; margin: 0; flex: 0 1 auto; max-width: 100%; padding: 8px; border: 1px solid var(--border); border-left: 3px solid var(--sc); border-radius: 12px; background: #15171b; }
+  .fm-shotbox img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(36vh, 320px); object-fit: contain; border-radius: 8px; cursor: zoom-in; transition: transform .2s ease, box-shadow .2s ease; }
+  .fm-shotbox img:hover { box-shadow: 0 0 0 1px var(--sc), 0 8px 22px rgba(0,0,0,.5); }
   .tile .tn { font-size: 12px; font-weight: 600; text-align: center; line-height: 1.2; width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .tile .tc { font-size: 11px; color: var(--muted); }
   .tile .tb { position: absolute; top: 4px; right: 4px; font-size: 11px; padding: 1px 5px; border-radius: 8px; background: #e0813a; color: #fff; font-weight: 700; }
@@ -2350,6 +2357,14 @@
       shotTipPlace(ev.clientX, ev.clientY);
     });
     box.addEventListener('mouseleave', shotTipHide);
+    var fc = document.getElementById('fmItemCard');
+    fc.addEventListener('mousemove', function (ev) {
+      var im = ev.target.closest ? ev.target.closest('.fm-shotbox img') : null;
+      if (!im) { if (shotTipFor) shotTipHide(); return; }
+      if (shotTipFor !== 'fm') { shotTip.innerHTML = '<img alt="" src="' + im.src + '">'; shotTipFor = 'fm'; shotTip.hidden = false; }
+      shotTipPlace(ev.clientX, ev.clientY);
+    });
+    fc.addEventListener('mouseleave', shotTipHide);
     document.addEventListener('pointerdown', shotTipHide);
   })();
 
@@ -2402,11 +2417,11 @@
     }
     if (cur) {
       var shot = shotGet('craft', cur.it.id);
-      fmEl.card.innerHTML = '<div class="fm-head">' + (cur.it.icon ? imgTag(cur.it.icon, 'ti') : '<span style="font-size:34px">📦</span>') + '<span>' + esc(cur.it.name) + '</span>' +
+      fmEl.card.innerHTML = '<div class="fm-head">' + (shot ? '' : (cur.it.icon ? imgTag(cur.it.icon, 'ti') : '<span style="font-size:34px">📦</span>')) + '<span>' + esc(cur.it.name) + '</span>' +
         '<button type="button" class="btn-s alt" data-fm="x" title="Retirer cet objet de la forgemagie">✕ Retirer</button></div>' +
-        (shot ? '<img class="shot-img" data-fm="view" alt="Jet de l\'objet" src="' + shot + '">' : '') +
+        '<div class="' + (shot ? 'fm-shotrow' : '') + '">' + (shot ? '<div class="fm-shotbox"><img data-fm="view" alt="Jet de l\'objet" src="' + shot + '"></div>' : '') +
         '<div class="shot-row"><button type="button" class="btn-s alt" data-fm="add">📷 ' + (shot ? 'Remplacer' : 'Ajouter') + ' la capture du jet</button>' +
-        (shot ? '<button type="button" class="btn-s alt" data-fm="del">Retirer la capture</button>' : '') + '</div>';
+        (shot ? '<button type="button" class="btn-s alt" data-fm="del">Retirer la capture</button>' : '') + '</div></div>';
     } else {
       fmEl.card.innerHTML = '<div class="fm-empty">⬇ Glisse ici un objet de l\'Inventaire</div>';
     }
@@ -2834,8 +2849,8 @@
   function invTileHtml(e) {
     var it = e.it, n = it.fmLog ? it.fmLog.length : 0, sh = shotHas(e.kind, it.id);
     return '<div class="tile' + (sh ? ' hasshot' : '') + '" data-k="' + e.kind + '" data-id="' + it.id + '" title="' + esc(it.name) + '">' +
-      (n ? '<span class="tb">🪄 ' + n + '</span>' : '') + (sh ? '<span class="tsh" title="Capture du jet">📷</span>' : '') +
-      (it.icon ? imgTag(it.icon, 'ti') : '<span class="tph">📦</span>') +
+      (n ? '<span class="tb">🪄 ' + n + '</span>' : '') +
+      (sh ? '<img class="tshot" alt="" src="' + shotGet(e.kind, it.id) + '">' : (it.icon ? imgTag(it.icon, 'ti') : '<span class="tph">📦</span>')) +
       '<span class="tn">' + esc(it.name) + '</span><span class="tc">' + fmtInt(entryCost(e)) + ' K</span></div>';
   }
   function invGridHtml(list) {
