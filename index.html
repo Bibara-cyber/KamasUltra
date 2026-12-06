@@ -2369,6 +2369,27 @@
       shotTipPlace(ev.clientX, ev.clientY);
     });
     box.addEventListener('mouseleave', shotTipHide);
+    /* HDV : la capture du jet apparaît à gauche de la ligne survolée */
+    var hs = document.getElementById('hdv');
+    function hdvTipPlace(row) {
+      var r = row.getBoundingClientRect(), w = shotTip.offsetWidth, h = shotTip.offsetHeight;
+      var l = r.left - 14 - w; if (l < 8) l = Math.min(r.right + 14, window.innerWidth - w - 8);
+      var t = Math.max(8, Math.min(r.top, window.innerHeight - h - 8));
+      shotTip.style.left = Math.max(8, l) + 'px'; shotTip.style.top = t + 'px';
+    }
+    hs.addEventListener('mousemove', function (ev) {
+      var row = !drag && ev.target.closest ? ev.target.closest('.hdv-item') : null;
+      if (!row || row.dataset.lot || !shotHas(row.dataset.k, +row.dataset.id)) { if (shotTipFor) shotTipHide(); return; }
+      var key = 'h' + row.dataset.k + '_' + row.dataset.id;
+      if (shotTipFor !== key) {
+        var u = shotGet(row.dataset.k, +row.dataset.id);
+        if (!u) { shotTipHide(); return; }
+        shotTip.innerHTML = '<img alt="" src="' + u + '">'; shotTipFor = key; shotTip.hidden = false;
+        var im = shotTip.firstChild; im.onload = function () { if (shotTipFor === key) hdvTipPlace(row); };
+      }
+      hdvTipPlace(row);
+    });
+    hs.addEventListener('mouseleave', shotTipHide);
     var fc = document.getElementById('fmItemCard');
     fc.addEventListener('mousemove', function (ev) {
       var im = ev.target.closest ? ev.target.closest('.fm-shotbox img') : null;
