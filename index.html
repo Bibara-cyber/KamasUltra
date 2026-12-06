@@ -2525,7 +2525,9 @@
   });
 
   // ---------- Hôtel de vente & Dashboard ----------
-  var FEE = 0.01; // frais à chaque actualisation du prix : 1 % du nouveau prix
+  // Frais à chaque actualisation du prix : 1 % du nouveau prix, 2 % à partir du 8 décembre 2026
+  function feeRate() { return Date.now() >= new Date(2026, 11, 8).getTime() ? 0.02 : 0.01; }
+  function feePct() { return feeRate() === 0.02 ? '2 %' : '1 %'; }
 
   // Un objet enregistré = un craft ou un achat-revente. Il est « en vente » tant qu'il n'a pas de date de vente.
   function hdvEntries() {
@@ -2628,8 +2630,8 @@
     if (isLot(e)) return hdvLotHtml(e);
     var it = e.it, price = entryPrice(e), cost = entryCost(e), fees = entryFees(e), net = entryNet(e);
     var n = +it.updates || 0;
-    // Prix à partir duquel une actualisation (frais de 1 % inclus) laisse encore un bénéfice
-    var minPrice = Math.ceil(Math.max(cost + fees, 0) / (1 - TAX - FEE));
+    // Prix à partir duquel une actualisation (frais inclus) laisse encore un bénéfice
+    var minPrice = Math.ceil(Math.max(cost + fees, 0) / (1 - TAX - feeRate()));
     return '<div class="hdv-item" data-k="' + e.kind + '" data-id="' + it.id + '">' +
       '<div class="hdv-top"><div class="n">' + (e.kind === 'craft' ? '<span class="dh" title="Glisse vers l\'Inventaire pour retirer de la vente">⠿</span>' : '') + imgTag(it.icon, 'si') + '<span>' + esc(it.name) + '</span></div>' +
       '<div class="hdv-net ' + (net >= 0 ? 'pos' : 'neg') + '">' + fmtInt(net) + ' K</div></div>' +
@@ -2684,7 +2686,7 @@
     var sold = all.filter(isSold).sort(function (a, b) { return b.it.soldAt - a.it.soldAt; });
 
     hdvEl.info.textContent = act.length
-      ? act.length + ' objet' + (act.length > 1 ? 's' : '') + ' en vente. Modifie le prix ici quand tu le changes en jeu : les frais de 1 % sont comptés dans ton bénéfice.'
+      ? act.length + ' objet' + (act.length > 1 ? 's' : '') + ' en vente. Modifie le prix ici quand tu le changes en jeu : les frais de ' + feePct() + ' sont comptés dans ton bénéfice.'
       : '';
     hdvEl.list.innerHTML = act.length
       ? act.map(hdvItemHtml).join('')
@@ -2707,7 +2709,7 @@
     var inp = box.querySelector('.hp'), btn = box.querySelector('[data-act="upd"]'), prev = box.querySelector('.hdv-prev');
     var p = nv(inp.value);
     if (!(p > 0) || p === entryPrice(e)) { prev.innerHTML = ''; btn.disabled = true; return; }
-    var fee = p * FEE;
+    var fee = p * feeRate();
     var net = entryNet(e, p) - fee;
     btn.disabled = false;
     prev.innerHTML = 'Après actualisation à ' + fmtInt(p) + ' K : frais +' + fmtInt(fee) + ' K, bénéfice <b class="' +
@@ -2725,7 +2727,7 @@
     var btn = box.querySelector('[data-act="lotupd"]'), prev = box.querySelector('.hdv-prev');
     var q = lotInputs(box), stock = lotStock(e);
     if (!(q.unit > 0) || Math.abs(q.unit - entryPrice(e)) < 1e-9 || !stock) { prev.innerHTML = ''; btn.disabled = true; return; }
-    var fee = q.unit * stock * FEE, net = entryNet(e, q.unit) - fee;
+    var fee = q.unit * stock * feeRate(), net = entryNet(e, q.unit) - fee;
     btn.disabled = false;
     prev.innerHTML = 'Soit ' + fmtDec(q.unit) + ' K l\'unité. Remise en vente de ' + fmtInt(stock) + ' unités (' + fmtDec(stock / q.L) + ' lot' + (stock / q.L > 1 ? 's' : '') +
       ' de ' + q.L + ') : frais +' + fmtInt(fee) + ' K, bénéfice potentiel <b class="' + (net >= 0 ? 'pos' : 'neg') + '">' + fmtInt(net) + ' K</b>' +
@@ -2736,7 +2738,7 @@
     if (!e) return;
     var q = lotInputs(box), stock = lotStock(e);
     if (!(q.unit > 0) || !stock) return;
-    var fee = q.unit * stock * FEE, net = entryNet(e, q.unit) - fee;
+    var fee = q.unit * stock * feeRate(), net = entryNet(e, q.unit) - fee;
     if (net < 0 && !window.confirm('À ce prix, l\'actualisation te fait perdre de l\'argent (bénéfice potentiel : ' + fmtInt(net) + ' K). Actualiser quand même ?')) return;
     updateEntry(kind, id, function (it) {
       it.price = q.unit;
@@ -2775,11 +2777,11 @@
     var e = findEntry(kind, id);
     var p = nv(box.querySelector('.hp').value);
     if (!e || !(p > 0) || p === entryPrice(e)) return;
-    var net = entryNet(e, p) - p * FEE;
+    var net = entryNet(e, p) - p * feeRate();
     if (net < 0 && !window.confirm('À ce prix, l\'actualisation te fait perdre de l\'argent (bénéfice : ' + fmtInt(net) + ' K). Actualiser quand même ?')) return;
     updateEntry(kind, id, function (it) {
       it.price = p;
-      it.fees = (+it.fees || 0) + p * FEE;
+      it.fees = (+it.fees || 0) + p * feeRate();
       it.updates = (+it.updates || 0) + 1;
     });
     refreshViews();
