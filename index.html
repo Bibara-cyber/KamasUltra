@@ -1776,6 +1776,25 @@
     }
   }
 
+  // Prix saisis mémorisés 24 h (par nom de ressource)
+  function rpLoad() {
+    var m = {}, now = Date.now();
+    try { m = JSON.parse(localStorage.getItem('ku_rprices') || '{}') || {}; } catch (e) {}
+    Object.keys(m).forEach(function (k) { if (!m[k] || now - m[k][1] > 864e5) delete m[k]; });
+    return m;
+  }
+  function rpGet(name) {
+    var v = rpLoad()[String(name || '').trim().toLowerCase()];
+    return v ? v[0] : '';
+  }
+  function rpSet(name, price) {
+    var k = String(name || '').trim().toLowerCase();
+    if (!k) return;
+    var m = rpLoad();
+    if (nv(price) > 0) m[k] = [price, Date.now()]; else delete m[k];
+    try { localStorage.setItem('ku_rprices', JSON.stringify(m)); } catch (e) {}
+  }
+
   function ivRenderRows() {
     var h = '';
     iv.rows.forEach(function (r, i) {
@@ -1831,6 +1850,7 @@
     var t = e.target;
     if (t.dataset && t.dataset.f) {
       iv.rows[+t.dataset.i][t.dataset.f] = t.value;
+      if (t.dataset.f === 'price') rpSet(iv.rows[+t.dataset.i].name, t.value);
       ivCompute();
     }
   });
@@ -1921,7 +1941,7 @@
       .then(function (res) {
         iv.rows = res.rec.ingredientIds.map(function (_, k) {
           var info = res.infos[k + 1];
-          return { name: info.name, icon: info.icon, qty: res.rec.quantities ? res.rec.quantities[k] : '', price: '' };
+          return { name: info.name, icon: info.icon, qty: res.rec.quantities ? res.rec.quantities[k] : '', price: rpGet(info.name) };
         });
         var head = res.infos[0];
         if (head.name.indexOf('Ressource n°') !== 0) ivEl.name.value = head.name; // sinon on garde la saisie
