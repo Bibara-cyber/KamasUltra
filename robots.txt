@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bibara-cyber.github.io/KamasUltra/sitemap.xml
