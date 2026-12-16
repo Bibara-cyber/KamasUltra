@@ -746,6 +746,49 @@
   html[data-theme="eau"] .card, html[data-theme="eau"] .iv-sec, html[data-theme="eau"] .result { border-radius: 14px; }
   html[data-theme="air"] .card, html[data-theme="air"] .iv-sec, html[data-theme="air"] .result { border-radius: 12px; }
 
+  /* Panneaux (Craft, Atelier, Inventaire, Forgemagie, HDV...) : nuances tirées de la palette du thème au lieu de couleurs fixes */
+  html[data-theme] {
+    --t1: var(--accent);
+    --t2: color-mix(in srgb, var(--accent) 62%, var(--acc2));
+    --t3: color-mix(in srgb, var(--acc2) 72%, var(--accent));
+    --t4: color-mix(in srgb, var(--accent) 72%, #f3e7cf);
+    --t5: var(--acc2);
+    --t6: color-mix(in srgb, var(--accent) 35%, var(--muted));
+  }
+  html[data-theme] #wsCr, html[data-theme] #dashboard, html[data-theme] #dashboard .pn, html[data-theme] #calculateurs, html[data-theme] #investissements { --sc: var(--t1) !important; }
+  html[data-theme] #wsAt, html[data-theme] #atelier, html[data-theme] #pPrices { --sc: var(--t2) !important; }
+  html[data-theme] #wsInv, html[data-theme] #inventaire, html[data-theme] #sauvegarde { --sc: var(--t3) !important; }
+  html[data-theme] #wsFm, html[data-theme] #iv-flip .pn, html[data-theme] #feedback { --sc: var(--t4) !important; }
+  html[data-theme] #wsHdv, html[data-theme] #wsSell, html[data-theme] #hdv, html[data-theme] #hdv .pn { --sc: var(--t5) !important; }
+  html[data-theme] #parametres .pn { --sc: var(--t6) !important; }
+
+  html[data-theme] .ws-col:not(.ws-right), html[data-theme] .ws-box {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--sc) 9%, var(--panel)) 0%, var(--panel) 140px);
+    border: 1px solid color-mix(in srgb, var(--sc) 30%, var(--border));
+    border-top: 4px solid var(--sc);
+    box-shadow: var(--fxsh), 0 -10px 30px -18px var(--sc);
+  }
+  html[data-theme] .ws-h {
+    color: color-mix(in srgb, var(--sc) 35%, #fff);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 24%, transparent), transparent 85%);
+    border-bottom: 1px solid color-mix(in srgb, var(--sc) 45%, transparent);
+    border-radius: 6px; padding: 8px 12px; letter-spacing: .02em;
+    text-shadow: 0 0 14px color-mix(in srgb, var(--sc) 55%, transparent);
+  }
+  html[data-theme] .ws-col:not(.ws-right) .iv-sec, html[data-theme] .ws-box .iv-sec, html[data-theme] .ws-box .hdv-item, html[data-theme] .ws-col .at-item { background: var(--cardbg); }
+  html[data-theme] #ivRes { background: color-mix(in srgb, var(--sc) 8%, var(--panel)); }
+  html[data-theme] #pPrices input { background: var(--field); border-color: var(--border); }
+  html[data-theme] .fm-shotbox { background: var(--field); }
+  html[data-theme] .fm-paste:hover, html[data-theme] .fm-paste:focus { background: color-mix(in srgb, var(--sc) 14%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--sc) 30%, transparent); }
+  html[data-theme] .tile:hover { background: color-mix(in srgb, var(--sc) 12%, var(--tilebg)); }
+  html[data-theme] [data-drop].can::before { color: var(--bg); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    html[data-theme] .ws-col:not(.ws-right):hover, html[data-theme] .ws-box:hover { box-shadow: var(--fxsh), 0 -10px 34px -14px var(--sc); }
+  }
+  html[data-theme="terre"] .ws-col:not(.ws-right), html[data-theme="terre"] .ws-box { border-radius: 6px; }
+  html[data-theme="eau"] .ws-col:not(.ws-right), html[data-theme="eau"] .ws-box { border-radius: 16px; }
+  html[data-theme="air"] .ws-col:not(.ws-right), html[data-theme="air"] .ws-box { border-radius: 14px; }
+
   /* Calques d'effets d'arrière-plan */
   #bgfx::before, #bgfx::after { content: ''; position: absolute; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
   html[data-theme] #bgfx::before, html[data-theme] #bgfx::after { opacity: 1; }
