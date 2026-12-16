@@ -153,6 +153,7 @@
     font: inherit; font-size: 15px; cursor: pointer;
   }
   nav button { position: relative; overflow: hidden; }
+  .nav-sep { height: 1px; margin: 10px 12px; background: linear-gradient(90deg, rgba(var(--ar), .55), rgba(var(--ar), .05)); flex: none; }
   nav button:hover:not(.active) { color: #fff; background: linear-gradient(90deg, rgba(var(--ar),.16), rgba(var(--ar),.03)); box-shadow: inset 3px 0 0 rgba(var(--ar),.7), 0 0 12px rgba(var(--ar),.18); }
   nav button:hover:not(.active)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.12) 50%, transparent 70%); background-size: 250% 100%; animation: navShine 1.1s ease-out 1; pointer-events: none; }
   nav button.active { position: relative; color: #fff; font-weight: 600; background: linear-gradient(90deg, rgba(var(--ar),.22), rgba(var(--ar),.04)); box-shadow: inset 3px 0 0 var(--accent); animation: navGlow 3s ease-in-out infinite; }
@@ -471,7 +472,7 @@
   .hdv-item .n, .saved-item .n { font-weight: 700; }
   /* Calculateurs : chacun dans un encadré coloré avec son titre */
   .calc.active:not(#calc-parchemins) { padding: 16px 14px; border: 1px solid var(--pc); border-left-width: 5px; border-radius: 12px; background: rgba(255,255,255,.03); }
-  .calc.active:not(#calc-parchemins)::before { display: block; margin-bottom: 14px; font-size: 20px; font-weight: 700; color: var(--pc); }
+  .calc.active:not(#calc-parchemins)::before { display: none; margin-bottom: 14px; font-size: 20px; font-weight: 700; color: var(--pc); }
   #calc-runes { --pc: #d96f9b; } #calc-runes::before { content: '🔮 Runes'; }
   #calc-transc { --pc: #4fb3a5; } #calc-transc::before { content: '🌙 Runes songes'; }
   #calc-alliances { --pc: #e0813a; } #calc-alliances::before { content: '💍 Alliances'; }
@@ -703,11 +704,14 @@
   <nav id="nav" aria-label="Menu principal">
     <div class="nav-top"><span>Menu</span><button id="navClose" aria-label="Fermer le menu" style="width:auto">✕</button></div>
     <button data-tab="dashboard" class="active">Dashboard 🚀</button>
+    <div class="nav-sep"></div>
     <button data-nav="craft">Craft 🔨</button>
     <button data-nav="poste">Inventaire et forgemagie 🪄</button>
-    <button data-nav="hdv">Hôtel de vente 🏷️</button>
     <button data-nav="flip">Achat-revente 🔁</button>
+    <button data-nav="hdv">Hôtel de vente 🏷️</button>
+    <div class="nav-sep"></div>
     <button data-tab="calculateurs">Calculateurs 🧮</button>
+    <div class="nav-sep"></div>
     <button data-tab="parametres">Paramètres ⚙️</button>
   </nav>
   <button id="calcBtn" type="button" aria-label="Calculatrice" title="Calculatrice">🧮 <span>Calculatrice</span></button>
@@ -719,11 +723,11 @@
 </header>
 <div id="tourOv"><div id="tourHole" class="none"></div><div id="tourPop" role="dialog" aria-modal="true" aria-live="polite"></div></div>
 <div id="calcbar" class="subbar" role="navigation" aria-label="Calculateurs">
-  <button type="button" data-calcgo="calc-runes">Runes</button>
-  <button type="button" data-calcgo="calc-transc">Runes songes</button>
-  <button type="button" data-calcgo="calc-alliances">Alliances</button>
-  <button type="button" data-calcgo="calc-montures">Montures</button>
-  <button type="button" data-calcgo="calc-parchemins">Parchemins</button>
+  <button type="button" data-calcgo="calc-runes">🔮 Runes</button>
+  <button type="button" data-calcgo="calc-transc">🌙 Runes songes</button>
+  <button type="button" data-calcgo="calc-alliances">💍 Alliances</button>
+  <button type="button" data-calcgo="calc-montures">🐎 Montures</button>
+  <button type="button" data-calcgo="calc-parchemins">📜 Parchemins</button>
 </div>
 
 <main>
@@ -1368,7 +1372,7 @@
     function panelize(host, title, color, dropH2) {
       var pn = document.createElement('div'), h = document.createElement('h3');
       pn.className = 'ws-col pn'; pn.style.setProperty('--sc', color);
-      h.className = 'ws-h'; h.textContent = title; pn.appendChild(h);
+      h.className = 'ws-h'; h.textContent = title; if (title) pn.appendChild(h);
       Array.prototype.slice.call(host.children).forEach(function (c) {
         if (c.tagName === 'H2') { if (dropH2) host.removeChild(c); return; }
         pn.appendChild(c);
@@ -1377,12 +1381,12 @@
     }
     [['dashboard', 'var(--accent)'], ['hdv', '#5cb85c'], ['parametres', '#7f8fa6']].forEach(function (x) {
       var sec = q(x[0]), h2 = sec && sec.querySelector('h2');
-      if (sec && h2) panelize(sec, h2.textContent.trim(), x[1], true);
+      if (sec && h2) panelize(sec, '', x[1], true);
     });
-    panelize(q('iv-flip'), '🔁 Achat-revente', '#b48ad0', false);
+    panelize(q('iv-flip'), '', '#b48ad0', false);
     (function () {
       var pc = q('pTable').closest('.ptable'), ttl = pc.previousElementSibling, pn = document.createElement('div'), h = document.createElement('h3');
-      pn.className = 'ws-col pn'; pn.id = 'pPrices'; h.className = 'ws-h'; h.textContent = '💰 Prix HDV'; pn.appendChild(h);
+      pn.className = 'ws-col pn'; pn.id = 'pPrices'; h.className = 'ws-h'; h.textContent = '💰 Prix HDV';
       pc.parentNode.insertBefore(pn, ttl); pn.appendChild(pc);
       if (ttl && ttl.classList.contains('section-title')) ttl.parentNode.removeChild(ttl);
     })();
@@ -2454,10 +2458,9 @@
       if (!bulk) { delete entry.fees; delete entry.updates; }
       a[idx] = entry;
     } else a.unshift(entry);
-    fl.editing = entry.id;
     flStore(a);
     refreshViews();
-    flCompute();
+    flApply({}); // formulaire vidé : le prochain enregistrement crée un nouvel item
     setMsg(flEl.saveMsg, 'Enregistré : ' + (bulk ? fmtInt(q) + ' × ' : '') + name + '. ' + (bulk ? 'Le lot apparaît dans Hôtel de vente avec son stock.' : 'Il apparaît dans Hôtel de vente.'), 'ok');
   });
   flEl.clear.addEventListener('click', function () {
@@ -4193,14 +4196,14 @@
     { sel: '#wsInv', click: '[data-nav="poste"]', t: 'Inventaire 📦', x: 'Tes objets fabriqués avec leur coût. Glisse-les vers la forgemagie ou la mise en vente (un clic ouvre aussi un menu).' },
     { sel: '#wsFm', t: 'Forgemagie 🪄', x: 'Mesure ce que coûte une session : note la valeur de ton stock de runes avant et après, la différence s\'ajoute au coût de l\'objet.' },
     { sel: '#wsSell', t: 'Mettre en vente 🏷️', x: 'Glisse un objet ici et fixe son prix : il part à l\'Hôtel de vente avec son coût total.' },
-    { sel: '#hdv', click: '[data-nav="hdv"]', t: 'Hôtel de vente 🏷️', x: 'Suis tes objets en vente avec leur bénéfice estimé. Actualise les prix ; une fois vendus, ils alimentent le Dashboard.' },
     { sel: '#investissements', click: '[data-nav="flip"]', t: 'Achat-revente 🔁', x: 'Pour les objets non fabriqués : saisis prix d\'achat et prix de vente visé, le bénéfice net est calculé après taxe.' },
+    { sel: '#hdv', click: '[data-nav="hdv"]', t: 'Hôtel de vente 🏷️', x: 'Suis tes objets en vente avec leur bénéfice estimé. Actualise les prix ; une fois vendus, ils alimentent le Dashboard.' },
     { sel: '#calculateurs', click: '[data-tab="calculateurs"]', t: 'Calculateurs 🧮', x: 'Des outils rapides : runes, runes songes, alliances, montures et parchemins.' },
     { sel: '#parametres', click: '[data-tab="parametres"]', t: 'Paramètres ⚙️', x: 'Thème élémentaire (Sombre, Terre, Air, Feu, Eau), feedback (avec le giveaway) et sauvegarde de tes données (elles restent sur cet appareil : fichier ou lien de transfert).' },
     { sel: '#calcBtn', click: '[data-tab="dashboard"]', t: 'Calculatrice 🧮', x: 'Une calculatrice qui s\'affiche par-dessus n\'importe quelle page, pour tes calculs rapides. Déplaçable.' },
     { sel: '#tourBtn', click: '[data-tab="dashboard"]', last: 1, t: 'C\'est terminé !', x: 'Relance cette visite à tout moment avec le « ? » en haut à droite. Bon jeu !' }
   ];
-  if (window.KU_LANG === 'en') { var EN_T = [["Welcome to KamasUltra 👋", "An item follows a journey: <b>Craft</b> → <b>Workshop</b> → <b>Inventory</b> → <b>Auction House</b>. Its cost builds up at each step, so you know your real profit. Quick tour?"], ["The menu", "All the sections, in the order of the journey. On small screens: the ☰ button."], ["Dashboard 🚀", "Your overview at a glance: pending profits, Craft / Flipping split and sales for the period."], ["Craft 🔨", "Work out an item's cost before crafting it: search it, enter each resource's price, the cost shows at the bottom. Then <b>⚡ Quick craft</b> (straight to the Inventory) or <b>🛠️ Add to Workshop</b>."], ["Workshop 🛠️", "Prepare your crafts: a shopping list gathers the resources to buy (based on your stock). Once the item is made, click <b>Crafted</b>."], ["Inventory 📦", "Your crafted items with their cost. Drag them to forgemagic or to listing (a click also opens a menu)."], ["Forgemagic 🪄", "Measure what a session costs: enter your rune stock value before and after, the difference is added to the item's cost."], ["List for sale 🏷️", "Drag an item here and set its price: it goes to the Auction House with its total cost."], ["Auction House 🏷️", "Track your items for sale with their estimated profit. Update prices; once sold, they feed the Dashboard."], ["Flipping 🔁", "For items you did not craft: enter purchase price and target selling price, the net profit is calculated after tax."], ["Calculators 🧮", "Quick tools: runes, dream runes, alliances, mounts and scrolls."], ["Settings ⚙️", "Elemental theme (Dark, Earth, Air, Fire, Water), feedback (with the giveaway) and backup of your data (it stays on this device: file or transfer link)."], ["Calculator 🧮", "A calculator that pops up over any page, for quick sums. Draggable."], ["All done!", "Restart this tour any time with the \"?\" at the top right. Have fun!"]]; steps.forEach(function (st, k) { if (EN_T[k]) { st.t = EN_T[k][0]; st.x = EN_T[k][1]; } }); }
+  if (window.KU_LANG === 'en') { var EN_T = [["Welcome to KamasUltra 👋", "An item follows a journey: <b>Craft</b> → <b>Workshop</b> → <b>Inventory</b> → <b>Auction House</b>. Its cost builds up at each step, so you know your real profit. Quick tour?"], ["The menu", "All the sections, in the order of the journey. On small screens: the ☰ button."], ["Dashboard 🚀", "Your overview at a glance: pending profits, Craft / Flipping split and sales for the period."], ["Craft 🔨", "Work out an item's cost before crafting it: search it, enter each resource's price, the cost shows at the bottom. Then <b>⚡ Quick craft</b> (straight to the Inventory) or <b>🛠️ Add to Workshop</b>."], ["Workshop 🛠️", "Prepare your crafts: a shopping list gathers the resources to buy (based on your stock). Once the item is made, click <b>Crafted</b>."], ["Inventory 📦", "Your crafted items with their cost. Drag them to forgemagic or to listing (a click also opens a menu)."], ["Forgemagic 🪄", "Measure what a session costs: enter your rune stock value before and after, the difference is added to the item's cost."], ["List for sale 🏷️", "Drag an item here and set its price: it goes to the Auction House with its total cost."], ["Flipping 🔁", "For items you did not craft: enter purchase price and target selling price, the net profit is calculated after tax."], ["Auction House 🏷️", "Track your items for sale with their estimated profit. Update prices; once sold, they feed the Dashboard."], ["Calculators 🧮", "Quick tools: runes, dream runes, alliances, mounts and scrolls."], ["Settings ⚙️", "Elemental theme (Dark, Earth, Air, Fire, Water), feedback (with the giveaway) and backup of your data (it stays on this device: file or transfer link)."], ["Calculator 🧮", "A calculator that pops up over any page, for quick sums. Draggable."], ["All done!", "Restart this tour any time with the \"?\" at the top right. Have fun!"]]; steps.forEach(function (st, k) { if (EN_T[k]) { st.t = EN_T[k][0]; st.x = EN_T[k][1]; } }); }
   var i = 0, active = false;
   function done() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
   function seen() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
