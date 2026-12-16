@@ -685,10 +685,108 @@
   @media (prefers-reduced-motion: reduce) { #bgfx .bl { animation: none; } }
 
   /* ===== Thèmes élémentaires (le défaut reste le sombre bleu) ===== */
-  html[data-theme="terre"] { --accent: #c9903f; --ar: 201,144,63; --btn: #6b4a22; --btnh: #835a2a; --acc2: #a8712c; --bg: #14110d; --bg2: #2a1e12; --b1: #8a5a2b; --b2: #6b7a3a; --b3: #a8743a; --b4: #c9a23b; }
-  html[data-theme="air"] { --accent: #5fc47f; --ar: 95,196,127; --btn: #2b5f3d; --btnh: #357449; --acc2: #3f9a5d; --bg: #0f1411; --bg2: #14261a; --b1: #2f9c5c; --b2: #9bc84a; --b3: #3b9aa8; --b4: #d4e04a; }
-  html[data-theme="feu"] { --accent: #e5663f; --ar: 229,102,63; --btn: #7c2f1d; --btnh: #963a24; --acc2: #c24a2a; --bg: #160f0f; --bg2: #2c1512; --b1: #c0392b; --b2: #e0813a; --b3: #8a2a3a; --b4: #e0b13a; }
-  html[data-theme="eau"] { --accent: #3fa9d9; --ar: 63,169,217; --btn: #1f5d7a; --btnh: #277193; --acc2: #2d86b3; --bg: #0e1418; --bg2: #0f2230; --b1: #2a7fc0; --b2: #2fb3c8; --b3: #3b5fb6; --b4: #5ad0d0; }
+  html[data-theme="terre"] {
+    --accent: #d98a2b; --ar: 217,138,43; --btn: #6b4a22; --btnh: #835a2a; --acc2: #3e9b4f;
+    --bg: #120e09; --bg2: #2a1e10; --b1: #7a4f22; --b2: #3e6b32; --b3: #a8743a; --b4: #c9a23b;
+    --panel: #1d1710; --field: #2a2117; --border: #4a3a26; --muted: #a8977f;
+    --cardbg: linear-gradient(180deg, #261d13 0%, #1a140d 100%);
+    --cardbd: #4d3b26; --tilebg: #2a2116;
+    --fxsh: inset 0 1px 0 rgba(255,214,150,.09), inset 0 -2px 0 rgba(0,0,0,.45), 0 3px 0 #0a0805, 0 6px 18px rgba(0,0,0,.45);
+    --fxshh: inset 0 1px 0 rgba(255,214,150,.14), inset 0 -2px 0 rgba(0,0,0,.45), 0 3px 0 #0a0805, 0 0 0 1px rgba(217,138,43,.55), 0 0 22px -4px rgba(217,138,43,.45);
+  }
+  html[data-theme="air"] {
+    --accent: #34d999; --ar: 52,217,153; --btn: #1f5c45; --btnh: #277356; --acc2: #6ee7b7;
+    --bg: #08120e; --bg2: #10261c; --b1: #1f8a5e; --b2: #6ee7b7; --b3: #2b8a8a; --b4: #9bc84a;
+    --panel: #0f1f18; --field: #15291f; --border: #24453a; --muted: #93b5a6;
+    --cardbg: linear-gradient(180deg, rgba(22,46,36,.88) 0%, rgba(12,28,22,.9) 100%);
+    --cardbd: rgba(52,217,153,.32); --tilebg: #142a20;
+    --fxsh: 0 0 0 3px var(--bg), 0 0 0 4px rgba(110,231,183,.22), 0 8px 22px rgba(0,0,0,.4);
+    --fxshh: 0 0 0 3px var(--bg), 0 0 0 4px rgba(110,231,183,.6), 0 0 24px -2px rgba(52,217,153,.4);
+  }
+  html[data-theme="feu"] {
+    --accent: #e84525; --ar: 232,69,37; --btn: #7c2414; --btnh: #9a2f1a; --acc2: #ffb020;
+    --bg: #120806; --bg2: #2e110a; --b1: #b8281a; --b2: #e06a1f; --b3: #6e1a22; --b4: #ffb020;
+    --panel: #1e100c; --field: #2b1712; --border: #55251a; --muted: #b8968c;
+    --cardbg: linear-gradient(180deg, rgba(50,20,13,.94) 0%, rgba(28,12,9,.94) 100%);
+    --cardbd: rgba(232,69,37,.38); --tilebg: #2b1611;
+    --fxsh: inset 0 1px 0 rgba(255,176,32,.12), 0 0 0 1px rgba(232,69,37,.08), 0 0 22px -8px rgba(232,69,37,.6), 0 8px 20px rgba(0,0,0,.5);
+    --fxshh: inset 0 1px 0 rgba(255,176,32,.2), 0 0 0 1px rgba(255,120,50,.7), 0 0 30px -4px rgba(232,69,37,.75);
+  }
+  html[data-theme="eau"] {
+    --accent: #1cc8ee; --ar: 28,200,238; --btn: #155a78; --btnh: #1b7096; --acc2: #4ce0b3;
+    --bg: #06111b; --bg2: #0a2538; --b1: #1667a8; --b2: #1cc8ee; --b3: #2a3f9e; --b4: #4ce0b3;
+    --panel: #0c1c2a; --field: #10283b; --border: #1d4560; --muted: #8fb2c6;
+    --cardbg: linear-gradient(180deg, rgba(22,58,82,.72) 0%, rgba(10,30,46,.82) 100%);
+    --cardbd: rgba(28,200,238,.3); --tilebg: #10293c;
+    --fxsh: inset 0 1px 0 rgba(191,243,255,.16), inset 0 0 24px -10px rgba(28,200,238,.4), 0 0 22px -10px rgba(28,200,238,.6), 0 8px 20px rgba(0,0,0,.4);
+    --fxshh: inset 0 1px 0 rgba(191,243,255,.25), inset 0 0 30px -8px rgba(28,200,238,.5), 0 0 0 1px rgba(28,200,238,.7), 0 0 28px -4px rgba(28,200,238,.6);
+  }
+
+  /* Surfaces propres à chaque élément */
+  html[data-theme] header { background: color-mix(in srgb, var(--bg) 62%, transparent); border-bottom-color: rgba(var(--ar),.22); }
+  html[data-theme] nav { background: color-mix(in srgb, var(--bg) 62%, transparent); border-right-color: rgba(var(--ar),.18); }
+  html[data-theme] .card, html[data-theme] .result, html[data-theme] .iv-sec, html[data-theme] .hdv-item, html[data-theme] .saved-item, html[data-theme] .psec {
+    background: var(--cardbg); border-top-color: var(--cardbd); border-right-color: var(--cardbd); border-bottom-color: var(--cardbd); box-shadow: var(--fxsh);
+  }
+  html[data-theme] .iv-sec .result, html[data-theme] .iv-sec .iv-sec { background: none; box-shadow: none; }
+  html[data-theme] .result .card { background: var(--cardbg); }
+  html[data-theme] .tile { background: var(--tilebg); border-color: var(--cardbd); }
+  html[data-theme] .donut-card { background: var(--cardbg); border-color: var(--cardbd); box-shadow: var(--fxsh); }
+  html[data-theme] .drawer .panel, html[data-theme] #qc, html[data-theme] #tourPop { background: color-mix(in srgb, var(--panel) 94%, transparent); }
+  html[data-theme] .card .v { text-shadow: 0 0 18px rgba(var(--ar),.35); }
+  html[data-theme] .section-title { text-shadow: 0 0 10px rgba(var(--ar),.45); }
+  html[data-theme] .btn { background: linear-gradient(180deg, var(--btnh), var(--btn)); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 18px -6px rgba(var(--ar),.7); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    html[data-theme] .card:hover, html[data-theme] .hdv-item:hover { box-shadow: var(--fxshh); }
+  }
+  html[data-theme="terre"] .card, html[data-theme="terre"] .iv-sec, html[data-theme="terre"] .result { border-radius: 6px; }
+  html[data-theme="terre"] header::after { background-image: linear-gradient(90deg, transparent, #d98a2b 30%, #3e9b4f 70%, transparent); }
+  html[data-theme="feu"] .result { animation: fireBreath 3.2s ease-in-out infinite; }
+  @keyframes fireBreath { 0%, 100% { box-shadow: var(--fxsh); } 50% { box-shadow: inset 0 1px 0 rgba(255,176,32,.2), 0 0 0 1px rgba(232,69,37,.45), 0 0 34px -6px rgba(232,69,37,.75); } }
+  html[data-theme="eau"] .card, html[data-theme="eau"] .iv-sec, html[data-theme="eau"] .result { border-radius: 14px; }
+  html[data-theme="air"] .card, html[data-theme="air"] .iv-sec, html[data-theme="air"] .result { border-radius: 12px; }
+
+  /* Calques d'effets d'arrière-plan */
+  #bgfx::before, #bgfx::after { content: ''; position: absolute; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
+  html[data-theme] #bgfx::before, html[data-theme] #bgfx::after { opacity: 1; }
+  /* Terre : strates fissurées + chaleur du sol */
+  html[data-theme="terre"] #bgfx::before { inset: 0; background:
+      repeating-linear-gradient(33deg, transparent 0 140px, rgba(217,138,43,.05) 140px 141px, transparent 141px 260px),
+      repeating-linear-gradient(-57deg, transparent 0 190px, rgba(217,138,43,.04) 190px 191px, transparent 191px 330px),
+      radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,.55) 100%); }
+  html[data-theme="terre"] #bgfx::after { left: -10%; right: -10%; bottom: -20vh; height: 60vh; background: radial-gradient(ellipse at 50% 100%, rgba(217,138,43,.22), rgba(62,155,79,.06) 45%, transparent 70%); animation: fxBreath 9s ease-in-out infinite; }
+  /* Feu : brasier au sol + air surchauffé */
+  html[data-theme="feu"] #bgfx::before { left: -10%; right: -10%; bottom: -25vh; height: 75vh; background: radial-gradient(ellipse at 50% 100%, rgba(255,140,30,.32), rgba(232,69,37,.18) 35%, transparent 70%); animation: fxFlicker 2.6s steps(1, end) infinite, fxBreath 5s ease-in-out infinite; }
+  html[data-theme="feu"] #bgfx::after { inset: -20% 0 0 0; background: repeating-linear-gradient(0deg, transparent 0 60px, rgba(255,120,40,.025) 60px 90px); animation: fxRise 6s linear infinite; mask-image: linear-gradient(0deg, #000, transparent 75%); -webkit-mask-image: linear-gradient(0deg, #000, transparent 75%); }
+  /* Eau : caustiques + rayons de lumière */
+  html[data-theme="eau"] #bgfx::before { inset: -10%; mix-blend-mode: screen; opacity: .9; filter: blur(5px); background-image:
+      radial-gradient(ellipse 90px 40px at 30% 40%, rgba(28,200,238,.18), transparent 70%),
+      radial-gradient(ellipse 60px 90px at 70% 60%, rgba(76,224,179,.12), transparent 70%),
+      radial-gradient(ellipse 120px 50px at 50% 50%, rgba(28,200,238,.12), transparent 70%);
+    background-size: 260px 180px, 340px 240px, 420px 300px; animation: fxCaustic 22s linear infinite; mask-image: linear-gradient(180deg, #000 0%, transparent 85%); -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%); }
+  html[data-theme="eau"] #bgfx::after { inset: -10% -20% 30% -20%; background: repeating-linear-gradient(100deg, transparent 0 120px, rgba(140,230,255,.05) 140px 170px, transparent 190px 300px); transform-origin: 50% 0; animation: fxSway 14s ease-in-out infinite alternate; mask-image: linear-gradient(180deg, #000, transparent); -webkit-mask-image: linear-gradient(180deg, #000, transparent); }
+  /* Air : courants de vent + aurore douce */
+  html[data-theme="air"] #bgfx::before { inset: 0; background: repeating-linear-gradient(-8deg, transparent 0 110px, rgba(110,231,183,.05) 110px 112px, transparent 112px 230px); background-size: 700px 700px; animation: fxWind 9s linear infinite; }
+  html[data-theme="air"] #bgfx::after { left: -10%; right: -10%; top: -20vh; height: 60vh; background: radial-gradient(ellipse at 50% 0%, rgba(110,231,183,.16), transparent 65%); animation: fxBreath 11s ease-in-out infinite; }
+  @keyframes fxBreath { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+  @keyframes fxFlicker { 0% { filter: brightness(1); } 23% { filter: brightness(1.15); } 41% { filter: brightness(.92); } 67% { filter: brightness(1.08); } 85% { filter: brightness(.97); } }
+  @keyframes fxRise { from { background-position: 0 0; } to { background-position: 0 -180px; } }
+  @keyframes fxCaustic { from { background-position: 0 0, 0 0, 0 0; } to { background-position: 260px 180px, -340px 240px, 420px -300px; } }
+  @keyframes fxSway { from { transform: skewX(-4deg); } to { transform: skewX(4deg); } }
+  @keyframes fxWind { from { background-position: 0 0; } to { background-position: 700px 0; } }
+  #bgfx.swap { animation: bgSwap .9s ease-out; }
+  @keyframes bgSwap { from { filter: brightness(1.9) saturate(1.4); } to { filter: none; } }
+  @media (prefers-reduced-motion: reduce) { #bgfx::before, #bgfx::after, #bgfx.swap, html[data-theme="feu"] .result { animation: none !important; } }
+
+  /* Sélecteur de thème : une carte par élément */
+  #themeSw { gap: 10px; }
+  #themeSw button { --ec: 154,160,175; position: relative; min-width: 118px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(var(--ec),.35); background: linear-gradient(180deg, rgba(var(--ec),.16), rgba(var(--ec),.04)); color: #f2f2f2; font-weight: 700; opacity: .7; transition: opacity .2s, box-shadow .25s, transform .2s, border-color .2s; }
+  #themeSw button:hover { opacity: 1; }
+  #themeSw button:not(.alt) { opacity: 1; border-color: rgba(var(--ec),.9); box-shadow: 0 0 0 1px rgba(var(--ec),.4), 0 0 22px -2px rgba(var(--ec),.6), inset 0 1px 0 rgba(255,255,255,.15); }
+  #themeSw button[data-theme="terre"] { --ec: 217,138,43; }
+  #themeSw button[data-theme="air"] { --ec: 52,217,153; }
+  #themeSw button[data-theme="feu"] { --ec: 232,69,37; }
+  #themeSw button[data-theme="eau"] { --ec: 28,200,238; }
   @keyframes fbAttn { 0%, 100% { box-shadow: 0 0 0 0 rgba(241,197,101,0); } 50% { box-shadow: 0 0 0 1px rgba(241,197,101,.55), 0 0 18px 2px rgba(241,197,101,.3); } }
   #fbBlock.attn { animation: fbAttn 1.4s ease-in-out 3; }
 </style>
@@ -2314,10 +2412,14 @@
   favRender();
 
   // ---------- Thème sombre / clair ----------
-  var EMBER = { dark: '#f0c36a', terre: '#e0a85a', air: '#bfe88a', feu: '#ff9a52', eau: '#8fdcf0' }, BGC = { dark: '#141414', terre: '#14110d', air: '#0f1411', feu: '#160f0f', eau: '#0e1418' };
+  var EMBER = { dark: '#f0c36a', terre: '#e0a85a', air: '#6ee7b7', feu: '#ff9a52', eau: '#8fdcf0' }, BGC = { dark: '#141414', terre: '#120e09', air: '#08120e', feu: '#120806', eau: '#06111b' }, themeReady = false;
   function themeApply(t) {
     if (!EMBER[t]) t = 'dark';
+    var prev = document.documentElement.getAttribute('data-theme') || 'dark';
     if (t === 'dark') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+    var bgEl = document.getElementById('bgfx');
+    if (bgEl && themeReady && prev !== t) { bgEl.classList.remove('swap'); void bgEl.offsetWidth; bgEl.classList.add('swap'); }
+    themeReady = true;
     window.KU_EM = EMBER[t];
     try { localStorage.setItem('ku_theme', t); } catch (e) {}
     document.querySelectorAll('#themeSw button').forEach(function (b) { b.classList.toggle('alt', b.dataset.theme !== t); });
@@ -4148,29 +4250,66 @@
   // Braises dorées qui montent doucement (désactivé si l'animation est réduite ou l'onglet masqué)
   (function () {
     var c = document.getElementById('bgc'); if (!c || !c.getContext) return;
-    var ctx = c.getContext('2d'), W = 0, H = 0, ps = [], raf = 0, last = 0;
+    var ctx = c.getContext('2d'), W = 0, H = 0, ps = [], raf = 0, last = 0, mode = '';
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var PAL = { terre: ['#e0a85a', '#ffcf6b', '#7fbf5a', '#c98a3b'], feu: ['#ffb020', '#ff7a2a', '#ff4a1c', '#ffd36b'], eau: ['#8fdcf0', '#bff3ff', '#4ce0b3'], air: ['#6ee7b7', '#34d999', '#a7f3d0', '#9bc84a'] };
+    var DENS = { dark: 1, terre: 1, feu: 1.5, eau: .7, air: .45 };
+    function count() { return Math.round(Math.min(60, Math.max(18, W * H / 38000)) * (DENS[mode] || 1)); }
     function size() {
       W = c.width = window.innerWidth; H = c.height = window.innerHeight;
-      var n = Math.round(Math.min(60, Math.max(18, W * H / 38000)));
+      var n = count();
       while (ps.length < n) ps.push(spawn(true));
       ps.length = n;
     }
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
     function spawn(any) {
-      return { x: Math.random() * W, y: any ? Math.random() * H : H + 10, r: .6 + Math.random() * 1.8, v: 8 + Math.random() * 18, a: .15 + Math.random() * .45, p: Math.random() * 6.28, s: .4 + Math.random() * .8 };
+      var q = { x: Math.random() * W, y: any ? Math.random() * H : H + 10, r: .6 + Math.random() * 1.8, v: 8 + Math.random() * 18, a: .15 + Math.random() * .45, p: Math.random() * 6.28, s: .4 + Math.random() * .8, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 3, col: PAL[mode] ? pick(PAL[mode]) : null };
+      if (mode === 'terre') { q.v *= .5; q.r = .5 + Math.random() * 1.6; }
+      else if (mode === 'feu') { q.v = 30 + Math.random() * 55; q.r = .8 + Math.random() * 2; q.a = .35 + Math.random() * .55; }
+      else if (mode === 'eau') { q.v = 14 + Math.random() * 26; q.r = 1.5 + Math.random() * 4; q.a = .2 + Math.random() * .35; }
+      else if (mode === 'air') { q.x = any ? Math.random() * W : -20; q.y = Math.random() * H; q.v = 35 + Math.random() * 55; q.r = 3 + Math.random() * 4; q.a = .25 + Math.random() * .4; }
+      return q;
     }
     function frame(t) {
       raf = requestAnimationFrame(frame);
       if (t - last < 33) return;
       var dt = Math.min(.1, (t - last) / 1000); last = t;
+      var m = document.documentElement.getAttribute('data-theme') || 'dark';
+      if (m !== mode) { mode = m; ps = []; size(); }
       ctx.clearRect(0, 0, W, H);
       for (var i = 0; i < ps.length; i++) {
-        var q = ps[i];
-        q.y -= q.v * dt; q.x += Math.sin(t / 1000 * q.s + q.p) * 8 * dt;
+        var q = ps[i], tw = .5 + .5 * Math.sin(t / 700 * q.s + q.p), f;
+        if (mode === 'air') {
+          q.x += q.v * dt; q.y += Math.sin(t / 900 * q.s + q.p) * 22 * dt; q.rot += q.vr * dt;
+          if (q.x > W + 20) ps[i] = q = spawn(false);
+          f = Math.min(1, Math.max(0, (q.x + 20) / (W * .15)));
+          ctx.globalAlpha = q.a * f; ctx.fillStyle = q.col;
+          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+          ctx.beginPath(); ctx.ellipse(0, 0, q.r * 1.8, q.r * .7, 0, 0, 6.28); ctx.fill();
+          ctx.restore();
+          continue;
+        }
+        q.y -= q.v * dt;
+        q.x += Math.sin(t / 1000 * q.s + q.p) * (mode === 'eau' ? 18 : mode === 'feu' ? 14 : 8) * dt;
         if (q.y < -10) ps[i] = q = spawn(false);
-        var f = Math.min(1, Math.max(0, q.y / (H * .25)));
-        ctx.globalAlpha = q.a * (.5 + .5 * Math.sin(t / 700 * q.s + q.p)) * f;
-        ctx.fillStyle = window.KU_EM || '#f0c36a';
+        f = Math.min(1, Math.max(0, q.y / (H * (mode === 'feu' ? .45 : .25))));
+        if (mode === 'eau') {
+          ctx.globalAlpha = q.a * f; ctx.strokeStyle = q.col; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.28); ctx.stroke();
+          ctx.globalAlpha = q.a * f * .8; ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(q.x - q.r * .35, q.y - q.r * .35, q.r * .22, 0, 6.28); ctx.fill();
+          continue;
+        }
+        if (mode === 'feu') {
+          var fl = .55 + .45 * Math.sin(t / 90 * q.s + q.p);
+          ctx.globalAlpha = q.a * fl * f * .22; ctx.fillStyle = q.col;
+          ctx.beginPath(); ctx.arc(q.x, q.y, q.r * 3.2, 0, 6.28); ctx.fill();
+          ctx.globalAlpha = q.a * fl * f;
+          ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.28); ctx.fill();
+          continue;
+        }
+        ctx.globalAlpha = q.a * tw * f;
+        ctx.fillStyle = q.col || window.KU_EM || '#f0c36a';
         ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.28); ctx.fill();
       }
     }
