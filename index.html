@@ -789,6 +789,38 @@
   html[data-theme="eau"] .ws-col:not(.ws-right), html[data-theme="eau"] .ws-box { border-radius: 16px; }
   html[data-theme="air"] .ws-col:not(.ws-right), html[data-theme="air"] .ws-box { border-radius: 14px; }
 
+  /* Calculateurs : mêmes nuances de thème que les panneaux */
+  html[data-theme] #calc-runes { --pc: var(--t1) !important; }
+  html[data-theme] #calc-transc { --pc: var(--t3) !important; }
+  html[data-theme] #calc-alliances { --pc: var(--t2) !important; }
+  html[data-theme] #calc-montures { --pc: var(--t5) !important; }
+  html[data-theme] .psec { --pc: var(--t1) !important; }
+  html[data-theme] .psec[style*="4fb3a5"] { --pc: var(--t3) !important; }
+  html[data-theme] .psec[style*="9b7fd6"] { --pc: var(--t4) !important; }
+  html[data-theme] .calc.active:not(#calc-parchemins), html[data-theme] .psec {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 9%, var(--panel)) 0%, var(--panel) 140px);
+    border: 1px solid color-mix(in srgb, var(--pc) 30%, var(--border));
+    border-top: 4px solid var(--pc);
+    box-shadow: var(--fxsh), 0 -10px 30px -18px var(--pc);
+  }
+  html[data-theme] .psec-h {
+    color: color-mix(in srgb, var(--pc) 35%, #fff);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 24%, transparent), transparent 85%);
+    border-bottom: 1px solid color-mix(in srgb, var(--pc) 45%, transparent);
+    border-radius: 6px; padding: 8px 12px; letter-spacing: .02em;
+    text-shadow: 0 0 14px color-mix(in srgb, var(--pc) 55%, transparent);
+  }
+  html[data-theme] .calc .card { background: var(--cardbg); border-left-color: var(--pc, var(--sc)); }
+  html[data-theme] .calc .card .k { color: color-mix(in srgb, var(--pc, var(--sc)) 70%, #fff); }
+  html[data-theme] .calc .iv-sec { background: var(--cardbg); border-left-color: var(--pc, var(--sc)); }
+  html[data-theme] .calc .iv-sec > .section-title { color: var(--pc, var(--sc)); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    html[data-theme] .calc.active:not(#calc-parchemins):hover, html[data-theme] .psec:hover { box-shadow: var(--fxsh), 0 -10px 34px -14px var(--pc); }
+  }
+  html[data-theme="terre"] .calc.active:not(#calc-parchemins), html[data-theme="terre"] .psec { border-radius: 6px; }
+  html[data-theme="eau"] .calc.active:not(#calc-parchemins), html[data-theme="eau"] .psec { border-radius: 16px; }
+  html[data-theme="air"] .calc.active:not(#calc-parchemins), html[data-theme="air"] .psec { border-radius: 14px; }
+
   /* Calques d'effets d'arrière-plan */
   #bgfx::before, #bgfx::after { content: ''; position: absolute; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
   html[data-theme] #bgfx::before, html[data-theme] #bgfx::after { opacity: 1; }
