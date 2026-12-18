@@ -565,7 +565,7 @@
   .ws-h { margin: -12px -14px 14px; padding: 11px 14px; color: color-mix(in srgb, var(--sc) 45%, #fff); text-shadow: 0 1px 2px rgba(0,0,0,.45); background: color-mix(in srgb, var(--sc) 20%, #191a1d); border-bottom: 2px solid var(--sc); border-radius: 9px 9px 0 0; font-size: 19px; }
   .ws { gap: 28px; padding: 6px 2px; }
   .ws-right { gap: 28px; }
-  .ws-col:not(.ws-right), .ws-box { border: 2px solid color-mix(in srgb, var(--sc) 55%, #333); border-top-width: 6px; background: color-mix(in srgb, var(--sc) 5%, #16171a); box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 5px rgba(255,255,255,.025); }
+  .ws-col:not(.ws-right), .ws-box { border: 1px solid color-mix(in srgb, var(--sc) 55%, #333); border-top-width: 4px; background: color-mix(in srgb, var(--sc) 5%, #16171a); box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 5px rgba(255,255,255,.025); }
   .ws-col:not(.ws-right) { padding-top: 12px; }
   .ws-col .iv-sec, .ws-box .iv-sec { margin-bottom: 14px; }
   .ws-col:not(.ws-right) .iv-sec, .ws-box .iv-sec, .ws-box .hdv-item, .ws-col .at-item { background: var(--panel); }
@@ -739,12 +739,9 @@
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     html[data-theme] .card:hover, html[data-theme] .hdv-item:hover { box-shadow: var(--fxshh); }
   }
-  html[data-theme="terre"] .card, html[data-theme="terre"] .iv-sec, html[data-theme="terre"] .result { border-radius: 6px; }
   html[data-theme="terre"] header::after { background-image: linear-gradient(90deg, transparent, #d98a2b 30%, #3e9b4f 70%, transparent); }
   html[data-theme="feu"] .result { animation: fireBreath 3.2s ease-in-out infinite; }
   @keyframes fireBreath { 0%, 100% { box-shadow: var(--fxsh); } 50% { box-shadow: inset 0 1px 0 rgba(255,176,32,.2), 0 0 0 1px rgba(232,69,37,.45), 0 0 34px -6px rgba(232,69,37,.75); } }
-  html[data-theme="eau"] .card, html[data-theme="eau"] .iv-sec, html[data-theme="eau"] .result { border-radius: 14px; }
-  html[data-theme="air"] .card, html[data-theme="air"] .iv-sec, html[data-theme="air"] .result { border-radius: 12px; }
 
   /* Panneaux (Craft, Atelier, Inventaire, Forgemagie, HDV...) : nuances tirées de la palette du thème au lieu de couleurs fixes */
   html[data-theme] {
@@ -785,9 +782,6 @@
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     html[data-theme] .ws-col:not(.ws-right):hover, html[data-theme] .ws-box:hover { box-shadow: var(--fxsh), 0 -10px 34px -14px var(--sc); }
   }
-  html[data-theme="terre"] .ws-col:not(.ws-right), html[data-theme="terre"] .ws-box { border-radius: 6px; }
-  html[data-theme="eau"] .ws-col:not(.ws-right), html[data-theme="eau"] .ws-box { border-radius: 16px; }
-  html[data-theme="air"] .ws-col:not(.ws-right), html[data-theme="air"] .ws-box { border-radius: 14px; }
 
   /* Calculateurs : mêmes nuances de thème que les panneaux */
   html[data-theme] #calc-runes { --pc: var(--t1) !important; }
@@ -817,9 +811,6 @@
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     html[data-theme] .calc.active:not(#calc-parchemins):hover, html[data-theme] .psec:hover { box-shadow: var(--fxsh), 0 -10px 34px -14px var(--pc); }
   }
-  html[data-theme="terre"] .calc.active:not(#calc-parchemins), html[data-theme="terre"] .psec { border-radius: 6px; }
-  html[data-theme="eau"] .calc.active:not(#calc-parchemins), html[data-theme="eau"] .psec { border-radius: 16px; }
-  html[data-theme="air"] .calc.active:not(#calc-parchemins), html[data-theme="air"] .psec { border-radius: 14px; }
 
   /* Calques d'effets d'arrière-plan */
   #bgfx::before, #bgfx::after { content: ''; position: absolute; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
@@ -2694,7 +2685,7 @@
   } catch (e) {}
 
   // ---------- Captures du jet d'objet : prises en jeu, collées ici, stockées dans ce navigateur ----------
-  var SHOT_PFX = 'ku_shot_', shotIdx = null, shotTarget = null;
+  var SHOT_PFX = 'ku_shot_', shotIdx = null, shotTarget = null, shotEd = null;
   function shotKey(k, id) { return SHOT_PFX + k + '_' + id; }
   function shotIndex() {
     if (shotIdx) return shotIdx;
@@ -2731,16 +2722,16 @@
   }
   function shotMsg(t, cls) {
     var m = !dlgEl.hidden && document.getElementById('dlgMsg');
-    setMsg(m || fmEl.msg, t, cls);
+    setMsg(m || shotEd || fmEl.msg, t, cls);
   }
   function shotAttach(kind, id, file) {
     if (!file || !/^image\//.test(file.type || '')) { shotMsg('Ce fichier n\'est pas une image.', 'err'); return; }
     if (!findEntry(kind, id)) return;
     shotFromFile(file).then(function (url) {
-      if (!shotSet(kind, id, url)) { shotMsg('Plus de place dans ce navigateur : retire des captures d\'objets que tu n\'utilises plus.', 'err'); return; }
-      var inDlg = !dlgEl.hidden && dlgCur && dlgCur.kind === kind && dlgCur.id === id && dlgBody.querySelector('.dlg-choice');
+        if (!shotSet(kind, id, url)) { shotMsg('Plus de place dans ce navigateur : retire des captures d\'objets que tu n\'utilises plus.', 'err'); return; }
+      var inDlg = !dlgEl.hidden && dlgCur && dlgCur.kind === kind && dlgCur.id === id && dlgBody.querySelector('.dlg-choice, .dlg-shot');
       refreshViews();
-      if (inDlg) dlgChoice(kind, id);
+      if (inDlg) dlgBack(kind, id);
       else shotMsg('Capture enregistrée.', 'ok');
     }, function () { shotMsg('Impossible de lire cette image.', 'err'); });
   }
@@ -2751,10 +2742,10 @@
     var f = shotFile.files[0], t = shotTarget; shotFile.value = '';
     if (f && t) shotAttach(t.kind, t.id, f);
   });
-  function shotPick(kind, id) { shotTarget = { kind: kind, id: id }; shotFile.click(); }
+  function shotPick(kind, id) { shotTarget = { kind: kind, id: id }; shotEd = null; shotFile.click(); }
   function shotView(kind, id, back) {
     var u = shotGet(kind, id); if (!u) return;
-    dlgCur = back ? { kind: kind, id: id } : null;
+    dlgCur = back ? { kind: kind, id: id, edit: !!(dlgCur && dlgCur.edit) } : null;
     dlgOpen('<img class="shot-big" alt="Jet de l\'objet"' + (back ? ' data-d="back"' : '') + ' src="' + u + '">', '#e0813a');
   }
   // Ctrl+V : colle la capture sur l'objet de la fenêtre ouverte, sinon sur l'objet en forgemagie
@@ -2762,9 +2753,12 @@
     var items = (ev.clipboardData && ev.clipboardData.items) || [], file = null;
     for (var i = 0; i < items.length; i++) if (items[i].kind === 'file' && /^image\//.test(items[i].type)) { file = items[i].getAsFile(); break; }
     if (!file) return;
-    var kind = 'craft', id = null;
-    if (!dlgEl.hidden && dlgCur && dlgBody.querySelector('.dlg-choice')) { kind = dlgCur.kind; id = dlgCur.id; }
-    else if (dlgEl.hidden && fm.sel) id = fm.sel;
+    var kind = 'craft', id = null, edTab = document.getElementById('investissements').classList.contains('active');
+    shotEd = null;
+    if (!dlgEl.hidden && dlgCur && dlgBody.querySelector('.dlg-choice, .dlg-shot')) { kind = dlgCur.kind; id = dlgCur.id; }
+    else if (dlgEl.hidden && edTab && document.getElementById('iv-craft').classList.contains('active') && iv.editing) { id = iv.editing; shotEd = ivEl.saveMsg; }
+    else if (dlgEl.hidden && edTab && document.getElementById('iv-flip').classList.contains('active') && fl.editing) { kind = 'flip'; id = fl.editing; shotEd = flEl.saveMsg; }
+    else if (dlgEl.hidden && fm.sel) { id = fm.sel; shotEd = null; }
     ev.preventDefault();
     if (id == null) { shotMsg('Glisse d\'abord un objet de l\'Inventaire dans la Forgemagie (ou clique-le), puis colle ta capture.', 'err'); return; }
     shotAttach(kind, id, file);
@@ -2774,12 +2768,12 @@
   document.getElementById('hdvInv').addEventListener('dragover', function (ev) { if (hasFiles(ev) && ev.target.closest('.tile')) ev.preventDefault(); });
   document.getElementById('hdvInv').addEventListener('drop', function (ev) {
     var t = hasFiles(ev) && ev.target.closest('.tile'); if (!t) return;
-    ev.preventDefault(); shotAttach(t.dataset.k, +t.dataset.id, ev.dataTransfer.files[0]);
+    shotEd = null; ev.preventDefault(); shotAttach(t.dataset.k, +t.dataset.id, ev.dataTransfer.files[0]);
   });
   document.getElementById('wsFm').addEventListener('dragover', function (ev) { if (hasFiles(ev) && fm.sel) ev.preventDefault(); });
   document.getElementById('wsFm').addEventListener('drop', function (ev) {
     if (!hasFiles(ev) || !fm.sel) return;
-    ev.preventDefault(); shotAttach('craft', fm.sel, ev.dataTransfer.files[0]);
+    shotEd = null; ev.preventDefault(); shotAttach('craft', fm.sel, ev.dataTransfer.files[0]);
   });
   // Infobulle au survol d'une vignette : la capture, comme dans le jeu
   var shotTip = document.createElement('div'), shotTipFor = null;
@@ -3080,7 +3074,8 @@
       '<br>Prix minimum pour une prochaine actualisation : <b>' + fmtInt(minPrice) + ' K</b></div>' +
       '<div class="hdv-btns"><button class="btn-s" data-act="sold">✓ Vendu</button>' +
       (e.kind === 'craft' ? '<button class="btn-s alt" data-act="unlist">↩ Retirer de la vente</button>' : '<button class="btn-s alt" data-act="unlist">↩ Retirer de la vente</button>') +
-      (e.kind === 'flip' ? '<button class="btn-s alt" data-act="edit">Éditer</button>' : '') +
+      '<button class="btn-s alt" data-act="edit">Éditer</button>' +
+
       '<button class="btn-s alt" data-act="rm">Supprimer</button></div></div>';
   }
   function invPrevText(price, cost) {
@@ -3315,12 +3310,9 @@
       refreshViews();
     } else if (act === 'edit') {
       var it = entry.it, price = fmtField(entryPrice(entry));
+      if (kind === 'craft') { dlgEditShot(kind, id); return; }
       showTab('investissements');
-      if (kind === 'craft') {
-        showIvPane('iv-craft');
-        ivApply({ name: it.name, prix: price, rows: it.rows, avant: it.avant, apres: it.apres, editing: it.id, icon: it.icon });
-        setMsg(ivEl.msg, ''); setMsg(ivEl.saveMsg, '');
-      } else {
+      {
         showIvPane('iv-flip');
         flApply({ name: it.name, achat: it.achat, vente: price, icon: it.icon, editing: it.id, bulk: it.bulk, qty: it.qty });
         setMsg(flEl.saveMsg, '');
@@ -3404,6 +3396,18 @@
       '<div class="dlg-choice"><button class="btn-s" data-d="fm">🪄 Forgemagie</button><button class="btn-s" data-d="hdv">🏷️ Mettre en vente</button>' +
       '<button class="btn-s alt" data-d="rm">🗑️ Supprimer</button></div>', '');
   }
+  function dlgEditShot(kind, id) {
+    var e = findEntry(kind, id); if (!e) return;
+    dlgCur = { kind: kind, id: id, edit: true };
+    var sh = shotGet(kind, id);
+    dlgOpen(dlgHead(e, 'Éditer') + '<div class="dlg-sum">' + dlgCostLines(e) + '</div>' +
+      '<div class="dlg-shot">' + (sh ? '<img class="shot-img" alt="Jet de l\'objet" data-d="shot-view" src="' + sh + '">' : '') +
+      '<div class="shot-row"><button type="button" class="btn-s alt" data-d="shot-add">📷 ' + (sh ? 'Remplacer' : 'Ajouter') + ' la capture du jet</button>' +
+      (sh ? '<button type="button" class="btn-s alt" data-d="shot-del">Retirer la capture</button>' : '') + '</div>' +
+      '<small>Astuce : prends la capture en jeu, puis Ctrl+V ici.</small><div class="msg" id="dlgMsg" style="margin:6px 0 0"></div></div>' +
+      '<div class="actions"><button class="btn-s alt" data-d="close">Fermer</button></div>', '#e0813a');
+  }
+  function dlgBack(kind, id) { if (dlgCur && dlgCur.edit) dlgEditShot(kind, id); else dlgChoice(kind, id); }
   function dlgHdv(kind, id) {
     var e = findEntry(kind, id); if (!e) return;
     dlgCur = { kind: kind, id: id };
@@ -3451,9 +3455,9 @@
     if (!e) { dlgClose(); return; }
     if (d === 'fm') { dlgClose(); fmSelect(id); }
     else if (d === 'shot-add') shotPick(kind, id);
-    else if (d === 'shot-del') { shotDel(kind, id); refreshViews(); dlgChoice(kind, id); }
+    else if (d === 'shot-del') { shotDel(kind, id); refreshViews(); dlgBack(kind, id); }
     else if (d === 'shot-view') shotView(kind, id, true);
-    else if (d === 'back') dlgChoice(kind, id);
+    else if (d === 'back') dlgBack(kind, id);
     else if (d === 'hdv') dlgHdv(kind, id);
     else if (d === 'rm') {
       if (!window.confirm('Supprimer « ' + e.it.name + ' » ?')) return;
