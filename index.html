@@ -973,6 +973,13 @@
 
     <div class="iv-sec">
       <div class="section-title">Recette : ressources nécessaires</div>
+      <!-- KamasUltra Overlay : remplissage direct des prix (pont local 127.0.0.1) -->
+      <div id="kuOverlayBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0">
+        <button type="button" class="btn-s alt" id="kuOverlayBtn">📥 Recevoir les prix de l'overlay</button>
+        <button type="button" class="btn-s alt" id="kuOverlayCode">Coller un code d'import</button>
+        <span id="kuOverlayStatus" class="opt" style="margin:0"></span>
+      </div>
+
       <div class="ptable">
         <table class="rtable">
           <thead>
@@ -4627,6 +4634,165 @@
     navigator.clipboard.writeText = function (t) { return nw(tr(String(t))); };
   }
   start();
+})();
+</script>
+<script>
+/* KamasUltra Overlay — remplissage direct des cases « Prix unitaire (K) ».
+   L'overlay compagnon (programme Windows local) sert ses lectures sur
+   http://127.0.0.1:17891/prix. Firefox autorise une page HTTPS à appeler
+   127.0.0.1 (origine potentiellement fiable) ; Chrome/Edge demandent en
+   plus l'en-tête Private Network Access, fourni par l'overlay.
+   Sans overlay, rien ne change : l'écoute ne démarre qu'au clic (ou si
+   elle a déjà été activée sur cet appareil), échecs silencieux.
+   Repli : code d'import KU1:… copié depuis l'overlay, collé une fois. */
+(function () {
+  var PORT = 17891;
+  var EN = window.KU_LANG === 'en';
+  var btn = document.getElementById('kuOverlayBtn');
+  var codeBtn = document.getElementById('kuOverlayCode');
+  var status = document.getElementById('kuOverlayStatus');
+  if (!btn || !status) return;
+  if (EN) {
+    btn.textContent = '📥 Receive overlay prices';
+    codeBtn.textContent = 'Paste an import code';
+  }
+  var listening = false, timer = null, seen = {}, fails = 0;
+
+  function say(fr, en) { status.textContent = EN ? en : fr; }
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function lev(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) d.push([i]);
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1,
+                         d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    return d[m][n];
+  }
+  // Similarité 0..1, tolérante aux accents, à la casse et à l'OCR écorché
+  // (« Bots de pagaie usée » -> « Bois de pagaie usée »).
+  function sim(a, b) {
+    a = norm(a); b = norm(b);
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    var ratio = 1 - lev(a, b) / Math.max(a.length, b.length);
+    var ta = a.split(' '), tb = b.split(' '), common = 0;
+    ta.forEach(function (w) { if (tb.indexOf(w) >= 0) common++; });
+    var token = common / Math.max(ta.length, tb.length);
+    // Le premier mot doit aussi ressembler (« Dora de Servitude » ne doit
+    // pas remplir « Verrou de Servitude » malgré les mots communs).
+    var first = 1 - lev(ta[0], tb[0]) / Math.max(ta[0].length, tb[0].length);
+    if (first < 0.6) return Math.min(ratio, 0.6);
+    return Math.max(ratio, token * 0.92);
+  }
+  function rows() {
+    var out = [], trs = document.querySelectorAll('#ivRows tr');
+    trs.forEach(function (tr) {
+      var name = tr.querySelector('input[data-f="name"]');
+      var price = tr.querySelector('input[data-f="price"]');
+      if (name && price && name.value.trim())
+        out.push({ name: name.value.trim(), price: price });
+    });
+    return out;
+  }
+  function fmtPrice(v) {
+    var s = String(Math.round(v * 1000) / 1000);
+    return s.replace('.', ',');
+  }
+  // Remplit les cases correspondantes, avec les mêmes événements qu'une
+  // saisie manuelle (le site recalcule et sauvegarde tout seul).
+  function apply(readings, ack) {
+    var rs = rows(), applied = [], unmatched = [];
+    (readings || []).forEach(function (r) {
+      if (!r || !r.name || !(r.unitPrice > 0)) return;
+      var key = norm(r.name) + '|' + r.unitPrice + '|' + (r.seq || '');
+      var best = null, bestScore = 0;
+      rs.forEach(function (row) {
+        var s = sim(r.name, row.name);
+        if (s > bestScore) { bestScore = s; best = row; }
+      });
+      if (best && bestScore >= 0.72) {
+        if (!seen[key]) {
+          seen[key] = 1;
+          best.price.value = fmtPrice(r.unitPrice);
+          best.price.dispatchEvent(new Event('input', { bubbles: true }));
+          best.price.dispatchEvent(new Event('change', { bubbles: true }));
+          best.price.style.outline = '2px solid #5ec27a';
+          setTimeout(function () { best.price.style.outline = ''; }, 2500);
+        }
+        applied.push(best.name);
+      } else unmatched.push(r.name);
+    });
+    if (applied.length) {
+      say('✓ Prix reçus de l’overlay : ' + applied.join(', ') + '.',
+          '✓ Overlay prices applied: ' + applied.join(', ') + '.');
+      if (ack) {
+        fetch('http://127.0.0.1:' + PORT + '/ack', {
+          method: 'POST', headers: { 'Content-Type': 'text/plain' },
+          body: applied.join('\n')
+        }).catch(function () {});
+      }
+    } else if (unmatched.length) {
+      say('Overlay : « ' + unmatched.join(', ') + ' » ne correspond à aucune ligne de la recette.',
+          'Overlay: "' + unmatched.join(', ') + '" matches no recipe row.');
+    }
+    return applied.length;
+  }
+  function poll() {
+    if (!listening) return;
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var to = ctl ? setTimeout(function () { ctl.abort(); }, 2500) : null;
+    fetch('http://127.0.0.1:' + PORT + '/prix',
+          ctl ? { signal: ctl.signal, cache: 'no-store' } : { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (to) clearTimeout(to);
+        fails = 0;
+        if (!data || data.app !== 'kamasultra-overlay') return;
+        if (!apply(data.readings, true) && !(data.readings || []).length)
+          say('Overlay connecté. Capture une fiche HDV (Ctrl+Maj+K), la case se remplira ici.',
+              'Overlay connected. Capture an AH sheet (Ctrl+Shift+K), the cell will fill here.');
+      })
+      .catch(function () {
+        if (to) clearTimeout(to);
+        fails++;
+        if (fails === 2)
+          say('Overlay introuvable sur ce PC : lance-le, ou colle un code d’import.',
+              'Overlay not found on this PC: start it, or paste an import code.');
+      })
+      .then(function () { if (listening) timer = setTimeout(poll, 2000); });
+  }
+  function setListening(on) {
+    listening = on;
+    try { localStorage.setItem('ku_overlay_on', on ? '1' : '0'); } catch (e) {}
+    btn.textContent = on
+      ? (EN ? '📥 Overlay listening… (click to stop)' : '📥 Écoute de l’overlay… (cliquer pour arrêter)')
+      : (EN ? '📥 Receive overlay prices' : '📥 Recevoir les prix de l’overlay');
+    if (on) { fails = 0; say('Recherche de l’overlay…', 'Looking for the overlay…'); poll(); }
+    else { if (timer) clearTimeout(timer); say('', ''); }
+  }
+  btn.addEventListener('click', function () { setListening(!listening); });
+  codeBtn.addEventListener('click', function () {
+    var code = window.prompt(EN
+      ? 'Paste the import code copied from the overlay (KU1:…):'
+      : 'Colle le code d’import copié depuis l’overlay (KU1:…) :');
+    if (!code) return;
+    try {
+      var json = decodeURIComponent(escape(atob(code.trim().replace(/^KU1:/, ''))));
+      var data = JSON.parse(json);
+      if (!apply(data.readings, false))
+        say('Code lu, mais aucune ligne de la recette ne correspond.',
+            'Code read, but no recipe row matches.');
+    } catch (e) {
+      say('Code d’import illisible.', 'Unreadable import code.');
+    }
+  });
+  try {
+    if (localStorage.getItem('ku_overlay_on') === '1') setListening(true);
+  } catch (e) {}
 })();
 </script>
 </body>
