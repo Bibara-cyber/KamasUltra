@@ -975,7 +975,7 @@
       <div class="section-title">Recette : ressources nécessaires</div>
       <!-- KamasUltra Overlay : message discret (activation dans les Paramètres) + statut minimal -->
       <div id="kuOverlayBar" style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0">
-        <span id="kuOverlayHint" class="opt" style="margin:0;font-size:13px">💡 Astuce : l'overlay peut remplir ces prix tout seul depuis l'HDV — activation dans les <button type="button" id="kuOverlayGoSettings" style="background:none;border:0;padding:0;font:inherit;color:var(--sc,#d9a441);text-decoration:underline;cursor:pointer">Paramètres</button>.</span>
+        <span id="kuOverlayHint" class="opt" style="margin:0;font-size:13px">💡 Astuce : l'overlay peut remplir ces prix tout seul depuis l'HDV — voir les <button type="button" id="kuOverlayGoSettings" style="background:none;border:0;padding:0;font:inherit;color:var(--sc,#d9a441);text-decoration:underline;cursor:pointer">Paramètres</button>.</span>
         <button type="button" id="kuOverlayHintClose" aria-label="Masquer ce message définitivement" title="Masquer définitivement" style="background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 4px">✕</button>
         <span id="kuOverlayStatus" class="opt" style="margin:0;font-size:13px"></span>
       </div>
@@ -1407,34 +1407,18 @@
       </div>
     </div>
     <div class="iv-sec" id="kuOverlaySettings">
-      <div class="section-title">📥 Overlay — remplissage automatique des prix</div>
-      <p class="expl">Optionnel : un petit programme Windows qui lit la fiche HDV d'une ressource dans Dofus et remplit tout seul sa case « Prix unitaire (K) » dans le Craft, en indiquant discrètement le meilleur lot (x1 / x10 / x100 / x1000) sous la case. Sans lui, rien ne change : tu saisis les prix à la main comme avant.</p>
-      <ol class="expl" style="margin:0 0 14px 18px;padding:0;line-height:1.65">
-        <li><b>Télécharge l'overlay</b> avec le bouton ci-dessous.</li>
-        <li><b>Dézippe</b> le fichier téléchargé (clic droit → « Extraire tout… ») dans un dossier de ton choix.</li>
-        <li><b>Lance <code>lancer.bat</code></b> dans ce dossier. La fenêtre de l'overlay s'ouvre : laisse-la ouverte pendant que tu joues.</li>
-        <li>Si Windows demande d'<b>autoriser le pare-feu</b>, accepte pour les <b>réseaux privés</b> : c'est uniquement pour que ce site, sur ton PC, puisse recevoir les prix en local.</li>
-        <li>Reviens ici et <b>active la réception des prix</b> ci-dessous (une seule fois : le réglage est mémorisé sur cet appareil).</li>
-        <li>Dans Dofus, ouvre la <b>fiche HDV</b> d'une ressource de ta recette, puis appuie sur <b>Ctrl+Maj+K</b> pour la scanner (raccourci par défaut, modifiable dans les réglages ci-dessous).</li>
-        <li>La case <b>Prix unitaire (K)</b> de la ressource se remplit toute seule dans le Craft. Répète pour chaque ressource de la recette.</li>
-      </ol>
+      <div class="section-title">📥 Overlay — prix remplis tout seuls</div>
+      <p class="expl">1. Télécharge et dézippe l'overlay, puis double-clique <b>« Démarrer l'overlay »</b>.<br>
+      2. Dans Dofus, ouvre la fiche HDV d'une ressource et appuie sur le raccourci ci-dessous : la case prix se remplit toute seule. C'est tout.</p>
       <div class="actions" style="margin-top:0">
         <a class="btn-s" id="kuOverlayDownload" href="#REMPLACER-PAR-URL-DU-ZIP" style="text-decoration:none">⬇️ Télécharger l'overlay (Windows)</a>
-        <button type="button" class="btn-s alt" id="kuOverlayToggle" aria-pressed="false">📥 Activer la réception des prix</button>
       </div>
-      <p class="opt" id="kuOverlaySettingsStatus" style="margin:10px 0 0"></p>
-      <div style="margin-top:18px">
-        <div class="section-title">Réglages de l'overlay</div>
-        <label class="field" style="max-width:340px;margin-bottom:6px">
-          <span>Raccourci de scan</span>
-          <div class="input-wrap"><input id="kuOverlayHotkey" type="text" readonly value="Ctrl+Maj+K" autocomplete="off" style="cursor:pointer"></div>
-        </label>
-        <p class="opt" style="margin:0 0 12px">Clique dans le champ, puis appuie sur la combinaison voulue (avec Ctrl ou Alt). Échap pour annuler.</p>
-        <label class="check" style="margin:0 0 8px"><input type="checkbox" id="kuOverlayFast" checked> ⚡ Lecture accélérée — scan rapide, une ressource après l'autre, sans attendre</label>
-        <label class="check" style="margin:0"><input type="checkbox" id="kuOverlaySignal" checked> 🔔 Signal après chaque scan (bip / flash dans l'overlay, pour enchaîner sans regarder)</label>
-        <p class="opt" style="margin:12px 0 0">Ces réglages sont envoyés à l'overlay dès qu'il est connecté, puis à chaque changement ; le thème du site lui est aussi transmis pour assortir son apparence.</p>
-      </div>
-      <p class="expl" style="margin:10px 0 0">Tout reste sur ton PC : le site et l'overlay se parlent uniquement en local (adresse 127.0.0.1), rien n'est envoyé sur Internet. Tu peux désactiver la réception à tout moment ci-dessus, et modifier un prix à la main reste toujours possible.</p>
+      <p class="opt" id="kuOverlaySettingsStatus" style="margin:10px 0"></p>
+      <label class="field" style="max-width:340px;margin-bottom:6px">
+        <span>Raccourci de scan</span>
+        <div class="input-wrap"><input id="kuOverlayHotkey" type="text" readonly value="Ctrl+Maj+K" autocomplete="off" style="cursor:pointer"></div>
+      </label>
+      <p class="opt" style="margin:0">Clique dans le champ et appuie sur la combinaison voulue (avec Ctrl ou Alt). Si Windows demande l'autorisation pare-feu, accepte « réseaux privés ».</p>
     </div>
     <div class="iv-sec" id="fbBlock">
       <div class="section-title">💬 Feedback</div>
@@ -4682,10 +4666,11 @@
    thème du site : dark, terre, air, feu ou eau), à la connexion puis
    à chaque changement. Content-Type text/plain pour éviter le
    préflight CORS, comme /ack : l'overlay parse le corps en JSON.
-   Activation dans les Paramètres (section Overlay) ; dans le Craft, un
-   simple message discret fermable définitivement. Sans overlay, rien
-   ne change : l'écoute ne démarre que si elle a été activée sur cet
-   appareil (ku_overlay_on), échecs silencieux. */
+   Réception automatique : le site détecte l'overlay tout seul
+   (silencieux s'il est absent), lecture accélérée et signal toujours
+   actifs, thème transmis automatiquement. Seul réglage : le raccourci
+   (Paramètres > Overlay). Dans le Craft, un simple message discret
+   fermable définitivement. */
 
 /* ================================================================
    À REMPLACER : URL du zip de l'overlay à télécharger.
@@ -4693,7 +4678,7 @@
    choix), à la place du placeholder ci-dessous. C'est le seul
    endroit à changer : le bouton des Paramètres suit cette constante.
    ================================================================ */
-const KU_OVERLAY_DOWNLOAD_URL = "#REMPLACER-PAR-URL-DU-ZIP";
+const KU_OVERLAY_DOWNLOAD_URL = "KamasUltra-Overlay.zip";
 
 (function () {
   var PORT = 17891;
@@ -4704,42 +4689,24 @@ const KU_OVERLAY_DOWNLOAD_URL = "#REMPLACER-PAR-URL-DU-ZIP";
   var settings = document.getElementById('kuOverlaySettings');
   if (!status || !settings) return;
   if (EN) {
-    if (hint) hint.innerHTML = '💡 Tip: the overlay can fill these prices for you from the AH — turn it on in <button type="button" id="kuOverlayGoSettings" style="background:none;border:0;padding:0;font:inherit;color:var(--sc,#d9a441);text-decoration:underline;cursor:pointer">Settings</button>.';
+    if (hint) hint.innerHTML = '💡 Tip: the overlay can fill these prices for you from the AH — see <button type="button" id="kuOverlayGoSettings" style="background:none;border:0;padding:0;font:inherit;color:var(--sc,#d9a441);text-decoration:underline;cursor:pointer">Settings</button>.';
     if (hintClose) { hintClose.setAttribute('aria-label', 'Hide this message for good'); hintClose.title = 'Hide for good'; }
     settings.innerHTML =
-      '<div class="section-title">📥 Overlay — automatic price filling</div>' +
-      '<p class="expl">Optional: a small Windows program that reads a resource’s AH sheet in Dofus and fills in its “Unit price (K)” cell in Craft for you, discreetly showing the best lot (x1 / x10 / x100 / x1000) under the cell. Without it, nothing changes: you type prices by hand as before.</p>' +
-      '<ol class="expl" style="margin:0 0 14px 18px;padding:0;line-height:1.65">' +
-      '<li><b>Download the overlay</b> with the button below.</li>' +
-      '<li><b>Unzip</b> the downloaded file (right-click → “Extract All…”) into a folder of your choice.</li>' +
-      '<li><b>Run <code>lancer.bat</code></b> in that folder. The overlay window opens: leave it open while you play.</li>' +
-      '<li>If Windows asks to <b>allow it through the firewall</b>, accept for <b>private networks</b>: it only lets this site, on your PC, receive the prices locally.</li>' +
-      '<li>Come back here and <b>turn on price reception</b> below (once only: the setting is remembered on this device).</li>' +
-      '<li>In Dofus, open the <b>AH sheet</b> of a resource from your recipe, then press <b>Ctrl+Shift+K</b> to scan it (default shortcut, changeable in the settings below).</li>' +
-      '<li>The resource’s <b>Unit price (K)</b> cell fills in by itself in Craft. Repeat for each resource in the recipe.</li>' +
-      '</ol>' +
+      '<div class="section-title">📥 Overlay — prices filled for you</div>' +
+      '<p class="expl">1. Download and unzip the overlay, then double-click <b>“Démarrer l’overlay”</b>.<br>' +
+      '2. In Dofus, open a resource’s AH sheet and press the shortcut below: the price cell fills in by itself. That’s it.</p>' +
       '<div class="actions" style="margin-top:0">' +
       '<a class="btn-s" id="kuOverlayDownload" href="#REMPLACER-PAR-URL-DU-ZIP" style="text-decoration:none">⬇️ Download the overlay (Windows)</a>' +
-      '<button type="button" class="btn-s alt" id="kuOverlayToggle" aria-pressed="false">📥 Turn on price reception</button>' +
       '</div>' +
-      '<p class="opt" id="kuOverlaySettingsStatus" style="margin:10px 0 0"></p>' +
-      '<div style="margin-top:18px">' +
-      '<div class="section-title">Overlay settings</div>' +
+      '<p class="opt" id="kuOverlaySettingsStatus" style="margin:10px 0"></p>' +
       '<label class="field" style="max-width:340px;margin-bottom:6px"><span>Scan shortcut</span>' +
       '<div class="input-wrap"><input id="kuOverlayHotkey" type="text" readonly value="Ctrl+Shift+K" autocomplete="off" style="cursor:pointer"></div></label>' +
-      '<p class="opt" style="margin:0 0 12px">Click the field, then press the key combination you want (with Ctrl or Alt). Esc to cancel.</p>' +
-      '<label class="check" style="margin:0 0 8px"><input type="checkbox" id="kuOverlayFast" checked> ⚡ Fast reading — quick scan, one resource after another, no waiting</label>' +
-      '<label class="check" style="margin:0"><input type="checkbox" id="kuOverlaySignal" checked> 🔔 Signal after each scan (beep / flash in the overlay, so you can chain scans without looking)</label>' +
-      '<p class="opt" style="margin:12px 0 0">These settings are sent to the overlay as soon as it connects, then on every change; the site theme is sent too, so the overlay can match its look.</p>' +
-      '</div>' +
-      '<p class="expl" style="margin:10px 0 0">Everything stays on your PC: the site and the overlay only talk locally (127.0.0.1 address), nothing is sent over the Internet. You can turn reception off at any time above, and editing a price by hand always remains possible.</p>';
+      '<p class="opt" style="margin:0">Click the field and press the key combination you want (with Ctrl or Alt). If Windows asks for firewall permission, allow “private networks”.</p>';
   }
-  var toggle = document.getElementById('kuOverlayToggle');
   var download = document.getElementById('kuOverlayDownload');
   var settingsStatus = document.getElementById('kuOverlaySettingsStatus');
   var goSettings = document.getElementById('kuOverlayGoSettings');
-  if (!toggle) return;
-  var listening = false, connected = false, timer = null, seen = {}, fails = 0;
+  var connected = false, timer = null, seen = {};
   var hintOff = false;
   try { hintOff = localStorage.getItem('ku_overlay_hint_off') === '1'; } catch (e) {}
 
@@ -4751,15 +4718,9 @@ const KU_OVERLAY_DOWNLOAD_URL = "#REMPLACER-PAR-URL-DU-ZIP";
   // Message discret du Craft : visible seulement tant que l'overlay
   // n'est ni activé ni connecté, et jamais après fermeture (croix).
   function refreshHint() {
-    var show = !hintOff && !listening && !connected;
+    var show = !hintOff && !connected;
     if (hint) hint.style.display = show ? '' : 'none';
     if (hintClose) hintClose.style.display = show ? '' : 'none';
-  }
-  function updateToggle() {
-    toggle.textContent = listening
-      ? (EN ? '📥 Reception on (click to turn off)' : '📥 Réception activée (cliquer pour désactiver)')
-      : (EN ? '📥 Turn on price reception' : '📥 Activer la réception des prix');
-    toggle.setAttribute('aria-pressed', listening ? 'true' : 'false');
   }
   if (goSettings) goSettings.addEventListener('click', function () {
     var b = document.querySelector('#nav [data-tab="parametres"]');
@@ -4781,15 +4742,11 @@ const KU_OVERLAY_DOWNLOAD_URL = "#REMPLACER-PAR-URL-DU-ZIP";
   }
   // ----- Réglages de l'overlay : raccourci, vitesse, signal, thème -----
   var hotkeyInput = document.getElementById('kuOverlayHotkey');
-  var fastInput = document.getElementById('kuOverlayFast');
-  var signalInput = document.getElementById('kuOverlaySignal');
   var cfg = { hotkey: 'Ctrl+Shift+K', fastMode: true, signal: true };
   try {
     var savedCfg = JSON.parse(localStorage.getItem('ku_overlay_cfg') || 'null');
     if (savedCfg) {
       if (typeof savedCfg.hotkey === 'string' && savedCfg.hotkey) cfg.hotkey = savedCfg.hotkey;
-      if (typeof savedCfg.fastMode === 'boolean') cfg.fastMode = savedCfg.fastMode;
-      if (typeof savedCfg.signal === 'boolean') cfg.signal = savedCfg.signal;
     }
   } catch (e) {}
   function displayHotkey() {
@@ -4810,9 +4767,8 @@ const KU_OVERLAY_DOWNLOAD_URL = "#REMPLACER-PAR-URL-DU-ZIP";
   function saveCfg() {
     try { localStorage.setItem('ku_overlay_cfg', JSON.stringify(cfg)); } catch (e) {}
     if (settingsStatus) settingsStatus.textContent = connected
-      ? (EN ? 'Settings sent to the overlay.' : 'Réglages envoyés à l’overlay.')
-      : (EN ? 'Settings saved — they will be sent to the overlay as soon as it connects.'
-            : 'Réglages enregistrés — ils seront envoyés à l’overlay dès sa connexion.');
+      ? (EN ? '✓ Overlay connected.' : '✓ Overlay connecté.')
+      : (EN ? 'Shortcut saved.' : 'Raccourci enregistré.');
     sendConfig();
   }
   if (hotkeyInput) {
@@ -4844,14 +4800,6 @@ const KU_OVERLAY_DOWNLOAD_URL = "#REMPLACER-PAR-URL-DU-ZIP";
       saveCfg();
       hotkeyInput.blur();
     });
-  }
-  if (fastInput) {
-    fastInput.checked = cfg.fastMode;
-    fastInput.addEventListener('change', function () { cfg.fastMode = fastInput.checked; saveCfg(); });
-  }
-  if (signalInput) {
-    signalInput.checked = cfg.signal;
-    signalInput.addEventListener('change', function () { cfg.signal = signalInput.checked; saveCfg(); });
   }
   // Thème du site changé : l'overlay connecté suit.
   if (window.MutationObserver) new MutationObserver(function () { sendConfig(); })
@@ -4985,7 +4933,6 @@ const KU_OVERLAY_DOWNLOAD_URL = "#REMPLACER-PAR-URL-DU-ZIP";
     return applied.length;
   }
   function poll() {
-    if (!listening) return;
     var ctl = ('AbortController' in window) ? new AbortController() : null;
     var to = ctl ? setTimeout(function () { ctl.abort(); }, 2500) : null;
     fetch('http://127.0.0.1:' + PORT + '/prix',
@@ -4993,37 +4940,25 @@ const KU_OVERLAY_DOWNLOAD_URL = "#REMPLACER-PAR-URL-DU-ZIP";
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (to) clearTimeout(to);
-        fails = 0;
         if (!data || data.app !== 'kamasultra-overlay') return;
         if (!connected) { connected = true; sendConfig(); }
         refreshHint();
+        if (settingsStatus) settingsStatus.textContent =
+          EN ? '✓ Overlay connected.' : '✓ Overlay connecté.';
         if (!apply(data.readings) && !(data.readings || []).length)
-          say('✓ Overlay connecté — scanne une fiche HDV (Ctrl+Maj+K).',
-              '✓ Overlay connected — scan an AH sheet (Ctrl+Shift+K).');
+          status.textContent = '';
       })
       .catch(function () {
         if (to) clearTimeout(to);
         connected = false; refreshHint();
-        fails++;
-        if (fails === 2)
-          say('Overlay introuvable sur ce PC : lance lancer.bat, ou vérifie les Paramètres.',
-              'Overlay not found on this PC: run lancer.bat, or check Settings.');
+        if (settingsStatus) settingsStatus.textContent =
+          EN ? 'Overlay not detected — start it, detection is automatic.'
+             : 'Overlay non détecté — lance-le, la détection est automatique.';
       })
-      .then(function () { if (listening) timer = setTimeout(poll, 2000); });
+      .then(function () { timer = setTimeout(poll, connected ? 2000 : 5000); });
   }
-  function setListening(on) {
-    listening = on;
-    if (!on) connected = false;
-    try { localStorage.setItem('ku_overlay_on', on ? '1' : '0'); } catch (e) {}
-    updateToggle(); refreshHint();
-    if (on) { fails = 0; say('Recherche de l’overlay…', 'Looking for the overlay…'); poll(); }
-    else { if (timer) clearTimeout(timer); say('', ''); }
-  }
-  toggle.addEventListener('click', function () { setListening(!listening); });
-  updateToggle(); refreshHint();
-  try {
-    if (localStorage.getItem('ku_overlay_on') === '1') setListening(true);
-  } catch (e) {}
+  refreshHint();
+  poll(); // détection automatique, silencieuse si absent
 })();
 </script>
 </body>
