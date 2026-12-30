@@ -295,6 +295,17 @@
   .saved-item .n { font-weight: 600; }
   .saved-item .s { font-size: 13px; color: var(--muted); }
   .saved-item .b { display: flex; gap: 8px; }
+  #hdvSoldList .saved-item {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, auto) 292px;
+    align-items: center; column-gap: 18px;
+  }
+  #hdvSoldList .saved-item > div:first-child { min-width: 0; }
+  #hdvSoldList .v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #hdvSoldList .b { justify-content: flex-end; }
+  @media (max-width: 760px) {
+    #hdvSoldList .saved-item { grid-template-columns: minmax(0, 1fr) auto; }
+    #hdvSoldList .b { grid-column: 1 / -1; }
+  }
   #calcbar { display: none; position: sticky; top: var(--hh, 57px); z-index: 9; gap: 6px; padding: 8px 16px; background: rgba(20,20,22,.55); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border-bottom: 1px solid rgba(255,255,255,.08); overflow-x: auto; white-space: nowrap; }
   #calcbar.on { display: flex; }
   #calcbar button { flex: none; padding: 8px 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: rgba(255,255,255,.05); color: var(--text); font-size: 14px; cursor: pointer; }
@@ -1463,7 +1474,7 @@
   function fmt(n) {
     if (!isFinite(n)) return '';
     var r = Math.round(n * 1e6) / 1e6;
-    return r.toLocaleString('fr-FR', { maximumFractionDigits: 6 });
+    return r.toLocaleString('fr-FR', { maximumFractionDigits: 6 }).replace(/[\u00a0\u202f]/g, ' ');
   }
   function ev(str) {
     var e = String(str).replace(/[\s\u00a0\u202f]/g, '').replace(/,/g, '.').replace(/[×x]/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
@@ -1696,7 +1707,7 @@
   });
   function fmt(n) {
     var r = Math.round(n * 10) / 10; // 1 décimale max
-    return r.toLocaleString('fr-FR') + ' K';
+    return r.toLocaleString('fr-FR').replace(/[\u00a0\u202f]/g, ' ') + ' K';
   }
 
   function compute() {
@@ -1759,7 +1770,7 @@
   });
 
   // ---------- Calculateur d'alliances ----------
-  function fmtInt(n) { return Math.round(n).toLocaleString('fr-FR'); }
+  function fmtInt(n) { return Math.round(n).toLocaleString('fr-FR').replace(/[\u00a0\u202f]/g, ' '); }
   function setSigned(node, text, value) {
     node.textContent = text;
     node.className = 'v' + (value > 0 ? ' pos' : (value < 0 ? ' neg' : ''));
@@ -2531,7 +2542,7 @@
     bulk: document.getElementById('flBulk'), qty: document.getElementById('flQty')
   };
   // Affichage des nombres décimaux (prix unitaires de lots : 0,35 K par exemple)
-  function fmtDec(n) { return (Math.round(n * 1000) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 }); }
+  function fmtDec(n) { return (Math.round(n * 1000) / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 }).replace(/[\u00a0\u202f]/g, ' '); }
 
   function flRenderHead() {
     var name = flEl.name.value.trim();
@@ -3103,9 +3114,13 @@
   function hdvSoldHtml(e) {
     var it = e.it;
     var sale = !!it.sale;
+    var qty = sale ? Math.max(1, Math.floor(nv(it.qty))) : 1;
+    var detail = qty > 1
+      ? ' · ' + fmtInt(qty) + ' × ' + fmtDec(+it.soldPrice || 0) + ' K l\'unité'
+      : ' à ' + fmtDec(+it.soldPrice || 0) + ' K';
     return '<div class="saved-item" data-k="' + e.kind + '" data-id="' + it.id + '"><div>' +
       '<div class="n">' + imgTag(it.icon, 'si') + '<span>' + esc(it.name) + '</span></div>' +
-      '<div class="s">Vendu le ' + esc(dateFr(it.soldAt)) + (sale ? ' : ' + fmtInt(nv(it.qty)) + ' × à ' + fmtDec(+it.soldPrice || 0) + ' K' : ' à ' + fmtInt(+it.soldPrice || 0) + ' K') + '</div></div>' +
+      '<div class="s">Vendu le ' + esc(dateFr(it.soldAt)) + detail + '</div></div>' +
       '<div class="v ' + ((+it.soldNet || 0) >= 0 ? 'pos' : 'neg') + '" style="font-size:18px;font-weight:700">' + fmtInt(+it.soldNet || 0) + ' K</div>' +
       '<div class="b">' + (sale ? '' : '<button class="btn-s" data-act="unsold">Remettre en vente</button>') +
       '<button class="btn-s alt" data-act="rm">Supprimer</button></div></div>';
