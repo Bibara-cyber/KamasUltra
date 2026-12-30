@@ -1012,11 +1012,13 @@
       </div>
       <div class="actions">
         <button class="btn-s" id="ivQuick">⚡ Craft rapide</button>
+        <button class="btn-s" id="ivLot">📦 Ajouter en lot</button>
         <button class="btn-s" id="ivAtAdd">🛠️ Ajouter à l'Atelier</button>
         <button class="btn-s alt" id="ivClear">🗑 Vider le formulaire</button>
       </div>
       <p class="opt" style="margin:10px 0 0">
         <b>Craft rapide</b> : les objets vont directement dans l'Inventaire, un par exemplaire, avec leur coût de craft (tu fixeras le prix de vente là-bas).
+        <b>Ajouter en lot</b> : pour les crafts revendus en gros lots (clefs, boulanger, chasseur…) : un seul lot dans l'Hôtel de vente, vendu par tas de 1, 10, 100…
         <b>Ajouter à l'Atelier</b> : prépare la liste de courses et marque les crafts au fur et à mesure.
       </p>
       <div class="msg" id="ivSaveMsg" style="margin-bottom:0"></div>
@@ -2289,7 +2291,7 @@
         ivRenderHead();
         ivRenderRows();
         ivCompute();
-        setMsg(ivEl.msg, 'Recette importée (' + iv.rows.length + ' ressources). Il te reste à saisir les prix.', 'ok');
+        setMsg(ivEl.msg, '');
       })
       .catch(function (err) {
         setMsg(ivEl.msg, 'Import impossible (' + err.message + '). Tu peux saisir la recette à la main.', 'err');
@@ -2328,7 +2330,16 @@
     ivStore(a);
     document.getElementById('ivQty').value = '1';
     refreshViews();
-    setMsg(ivEl.saveMsg, r.n + ' × ' + r.name + ' ajouté' + (r.n > 1 ? 's' : '') + ' à l\'Inventaire (coût : ' + fmtInt(cout) + ' K l\'unité). Fixe le prix de vente depuis l\'onglet Inventaire.', 'ok');
+    setMsg(ivEl.saveMsg, '');
+  });
+
+  // Ajouter en lot : le craft part dans le système de lots existant (achat de gros), coût unitaire = coût de craft
+  document.getElementById('ivLot').addEventListener('click', function () {
+    var r = ivRecipe();
+    if (!r) return;
+    var cout = 0; r.rows.forEach(function (x) { cout += nv(x.qty) * nv(x.price); });
+    if (!(cout > 0)) { setMsg(ivEl.saveMsg, 'Renseigne le prix des ressources pour calculer le coût avant d\'ajouter en lot.', 'err'); return; }
+    dlgLotCraft(r, cout);
   });
 
   ivEl.clear.addEventListener('click', function () {
@@ -2640,6 +2651,7 @@
         entry.stock = Math.max(0, q - sold);
       }
       if (!bulk) { delete entry.fees; delete entry.updates; }
+      if (old.fromCraft) entry.fromCraft = true; // lot de craft édité depuis Achat-revente : origine conservée
       a[idx] = entry;
     } else a.unshift(entry);
     flStore(a);
@@ -3054,7 +3066,7 @@
       '<div class="hdv-meta" style="margin:0 0 10px">Stock restant : <b>' + fmtInt(stock) + '</b> / ' + fmtInt(total) +
       ' · déjà vendus : ' + fmtInt(total - stock) + '<br>' +
       'Valeur du stock : <b>' + fmtInt(value) + ' K</b> (≈ ' + fmtInt(value * (1 - TAX)) + ' K après taxe de 2 %)<br>' +
-      'Prix d\'achat unitaire : ' + fmtDec(cost) + ' K · prix de vente unitaire : <b>' + fmtDec(unit) + ' K</b></div>' +
+      (it.fromCraft ? 'Coût de craft unitaire : ' : 'Prix d\'achat unitaire : ') + fmtDec(cost) + ' K · prix de vente unitaire : <b>' + fmtDec(unit) + ' K</b></div>' +
       '<div class="hdv-lbl">Actualiser le prix</div>' +
       '<div class="hdv-price"><select class="ls" style="flex:none;width:auto">' + LOT_SIZES.map(function (l) {
         return '<option value="' + l + '">Lot de ' + l + '</option>'; }).join('') + '</select>' +
@@ -3215,7 +3227,7 @@
     });
     rest.unshift({
       id: now + Math.floor(Math.random() * 1000), name: e.it.name, icon: e.it.icon || null, bulk: true, sale: true,
-      qty: q, soldAt: now, soldPrice: unit, soldNet: soldNet, cost: cost, date: new Date(now).toISOString()
+      qty: q, soldAt: now, soldPrice: unit, soldNet: soldNet, cost: cost, fromCraft: !!e.it.fromCraft, date: new Date(now).toISOString()
     });
     flStore(rest);
     if (stock - q <= 0 && fl.editing === id) fl.editing = null;
@@ -3402,6 +3414,98 @@
   }
   var dlgCur = null; // { kind, id }
 
+
+  // ----- Lots de craft : même système que l'achat de gros (ku_flips, bulk/stock), marqué fromCraft -----
+  function lotFind(name) {
+    var r = null, key = String(name || '').trim().toLowerCase();
+    flSaved().forEach(function (it) {
+      if (it.bulk && !it.sale && !it.soldAt && String(it.name || '').trim().toLowerCase() === key) r = it;
+    });
+    return r;
+  }
+  // Ajoute qty unités au lot du même nom (fusion, coût unitaire moyen pondéré : aucun kama perdu) ou crée le lot
+  function lotAdd(name, icon, qty, unitCost, unitPrice, fromCraft) {
+    var a = flSaved(), idx = -1, key = String(name || '').trim().toLowerCase();
+    a.forEach(function (it, i) {
+      if (it.bulk && !it.sale && !it.soldAt && String(it.name || '').trim().toLowerCase() === key) idx = i;
+    });
+    if (idx >= 0) {
+      var it = a[idx], stock = Math.max(0, Math.floor(nv(it.stock)));
+      var oldCost = entryBaseCost({ kind: 'flip', it: it });
+      var total = stock + qty;
+      it.cost = total > 0 ? (stock * oldCost + qty * unitCost) / total : unitCost;
+      it.achat = String(Math.round(it.cost * 1000) / 1000);
+      it.qty = Math.max(Math.floor(nv(it.qty)), stock) + qty;
+      it.stock = total;
+      if (unitPrice > 0) { it.price = unitPrice; it.vente = String(unitPrice); }
+      if (fromCraft) it.fromCraft = true;
+      if (!it.icon && icon) it.icon = icon;
+      it.net = total * ((+it.price || 0) * (1 - TAX) - it.cost) - (+it.fees || 0);
+      flStore(a);
+      return { merged: true, stock: total, cost: it.cost };
+    }
+    a.unshift({
+      id: Date.now(), name: name, achat: String(Math.round(unitCost * 1000) / 1000), vente: String(unitPrice || 0),
+      icon: icon || null, net: qty * ((unitPrice || 0) * (1 - TAX) - unitCost), cost: unitCost, price: unitPrice || 0,
+      date: new Date().toISOString(), bulk: true, qty: qty, stock: qty, fromCraft: !!fromCraft
+    });
+    flStore(a);
+    return { merged: false, stock: qty, cost: unitCost };
+  }
+  function dlgLotCraft(r, cout, atId) {
+    var ex = lotFind(r.name), stock = ex ? Math.max(0, Math.floor(nv(ex.stock))) : 0;
+    var defPrice = ex && +ex.price > 0 ? +ex.price : Math.ceil(cout / (1 - TAX));
+    dlgCur = { lotCraft: r, cout: cout, atId: atId || null };
+    dlgOpen('<h3 class="dlg-h">📦 Ajouter en lot</h3><div class="dlg-item">' + (r.icon ? imgTag(r.icon, 'x') : '') + '<span>' + esc(r.name) + '</span></div>' +
+      '<div class="dlg-sum">Coût de craft unitaire : <b>' + fmtInt(cout) + ' K</b>' +
+      (ex ? '<br>Un lot existe déjà : <b>' + fmtInt(stock) + ' en stock</b>, les nouveaux exemplaires s\'y ajouteront.' : '') + '</div>' +
+      '<label class="field"><span>Quantité craftée</span><div class="input-wrap"><input id="dlgLotQty" type="text" data-num inputmode="numeric" value="' + r.n + '"></div></label>' +
+      '<label class="field"><span>Prix de vente unitaire en HDV</span><div class="input-wrap"><input id="dlgLotPrice" type="text" data-num inputmode="decimal" value="' + esc(fmtField(defPrice)) + '"><span class="unit">K</span></div></label>' +
+      '<div class="s" id="dlgLotPrev" style="margin:-6px 0 4px"></div>' +
+      '<div class="actions"><button class="btn-s" data-d="lot-ok">📦 Ajouter en lot</button><button class="btn-s alt" data-d="close">Annuler</button></div>' +
+      '<div class="msg" id="dlgMsg" style="margin:8px 0 0"></div>', '#5cb85c');
+    dlgLotPrev();
+    var inp = document.getElementById('dlgLotQty'); if (inp) setTimeout(function () { inp.focus(); inp.select(); }, 50);
+  }
+  function dlgLotPrev() {
+    var out = document.getElementById('dlgLotPrev'); if (!out || !dlgCur) return;
+    var q = Math.floor(nv(document.getElementById('dlgLotQty').value)), pr = nv(document.getElementById('dlgLotPrice').value);
+    var cout = dlgCur.cout != null ? dlgCur.cout : dlgCur.convCost;
+    if (!(q >= 1) || !(pr > 0)) { out.innerHTML = ''; return; }
+    var net = q * (pr * (1 - TAX) - cout);
+    out.innerHTML = 'Investissement : <b>' + fmtInt(q * cout) + ' K</b> · bénéfice estimé si tout se vend : <b class="' + (net >= 0 ? 'pos' : 'neg') + '">' + fmtInt(net) + ' K</b> (taxe de 2 % déduite)';
+  }
+  // Exemplaires identiques en inventaire, sans forgemagie ni capture : convertibles en lot
+  function invTwins(e) {
+    if (e.kind !== 'craft' || !isInv(e)) return [];
+    var key = String(e.it.name || '').trim().toLowerCase();
+    return hdvEntries().filter(function (x) {
+      return x.kind === 'craft' && isInv(x) && String(x.it.name || '').trim().toLowerCase() === key &&
+        !(x.it.fmLog && x.it.fmLog.length) && !(+x.it.fmCost) && !shotHas('craft', x.it.id);
+    });
+  }
+  function dlgConvert(kind, id) {
+    var e = findEntry(kind, id); if (!e) return;
+    var twins = invTwins(e); if (!twins.length) return;
+    var total = 0; twins.forEach(function (x) { total += entryCost(x); });
+    var unit = total / twins.length;
+    var ex = lotFind(e.it.name), stock = ex ? Math.max(0, Math.floor(nv(ex.stock))) : 0;
+    var price = 0; twins.forEach(function (x) { if (entryPrice(x) > 0) price = entryPrice(x); });
+    if (!(price > 0) && ex && +ex.price > 0) price = +ex.price;
+    if (!(price > 0)) price = Math.ceil(unit / (1 - TAX));
+    dlgCur = { convIds: twins.map(function (x) { return x.it.id; }), convName: e.it.name, convIcon: e.it.icon || null, convCost: unit, cout: unit };
+    dlgOpen(dlgHead(e, '📦 Convertir en lot') +
+      '<div class="dlg-sum"><b>' + twins.length + ' exemplaire' + (twins.length > 1 ? 's' : '') + '</b> en inventaire, sans forgemagie.<br>' +
+      'Coût total : <b>' + fmtInt(total) + ' K</b> (' + fmtDec(unit) + ' K l\'unité)' +
+      (ex ? '<br>Un lot existe déjà : <b>' + fmtInt(stock) + ' en stock</b>, ils s\'y ajouteront.' : '') + '</div>' +
+      '<label class="field"><span>Quantité à convertir</span><div class="input-wrap"><input id="dlgLotQty" type="text" data-num inputmode="numeric" value="' + twins.length + '"></div></label>' +
+      '<label class="field"><span>Prix de vente unitaire en HDV</span><div class="input-wrap"><input id="dlgLotPrice" type="text" data-num inputmode="decimal" value="' + esc(fmtField(price)) + '"><span class="unit">K</span></div></label>' +
+      '<div class="s" id="dlgLotPrev" style="margin:-6px 0 4px"></div>' +
+      '<div class="actions"><button class="btn-s" data-d="conv-ok">📦 Convertir en lot</button><button class="btn-s alt" data-d="close">Annuler</button></div>' +
+      '<div class="msg" id="dlgMsg" style="margin:8px 0 0"></div>', '#5cb85c');
+    dlgLotPrev();
+  }
+
   function dlgChoice(kind, id) {
     var e = findEntry(kind, id); if (!e) return;
     dlgCur = { kind: kind, id: id };
@@ -3412,6 +3516,7 @@
       (sh ? '<button type="button" class="btn-s alt" data-d="shot-del">Retirer la capture</button>' : '') + '</div>' +
       '<small>Astuce : prends la capture en jeu, puis Ctrl+V ici.</small><div class="msg" id="dlgMsg" style="margin:6px 0 0"></div></div>' +
       '<div class="dlg-choice"><button class="btn-s" data-d="fm">🪄 Forgemagie</button><button class="btn-s" data-d="hdv">🏷️ Mettre en vente</button>' +
+      (invTwins(e).length > 1 ? '<button class="btn-s" data-d="conv">📦 Convertir les ' + invTwins(e).length + ' exemplaires en lot</button>' : '') +
       '<button class="btn-s alt" data-d="rm">🗑️ Supprimer</button></div>', '');
   }
   function dlgEditShot(kind, id) {
@@ -3459,6 +3564,8 @@
     if (id === 'dlgPrice') {
       var e = dlgCur && findEntry(dlgCur.kind, dlgCur.id), pr = nv(ev.target.value);
       document.getElementById('dlgPrev').innerHTML = e && pr > 0 ? invPrevText(pr, entryCost(e)) : '';
+    } else if (id === 'dlgLotQty' || id === 'dlgLotPrice') {
+      dlgLotPrev();
     } else if (id === 'dlgAvant' || id === 'dlgApres') {
       var c = dlgFmCost(), g = document.getElementById('dlgGain');
       if (c.used) setSigned(g, (c.cost > 0 ? '−' : (c.cost < 0 ? '+' : '')) + fmtInt(Math.abs(c.cost)) + ' K', -c.cost);
@@ -3470,7 +3577,40 @@
     if (!b || !dlgCur) return;
     var d = b.dataset.d, kind = dlgCur.kind, id = dlgCur.id, e = findEntry(kind, id);
     if (d === 'close') { dlgClose(); return; }
+    if (d === 'lot-ok' || d === 'conv-ok') {
+      var q = Math.floor(nv(document.getElementById('dlgLotQty').value));
+      var pr = nv(document.getElementById('dlgLotPrice').value);
+      if (!(q >= 1)) { setMsg(document.getElementById('dlgMsg'), 'Indique la quantité.', 'err'); return; }
+      if (!(pr > 0)) { setMsg(document.getElementById('dlgMsg'), 'Indique le prix de vente unitaire.', 'err'); return; }
+      if (d === 'lot-ok') {
+        var r = dlgCur.lotCraft;
+        if (dlgCur.atId != null) {
+          var atA = atSaved(), atIdx = -1;
+          atA.forEach(function (it, i) { if (String(it.id) === String(dlgCur.atId)) atIdx = i; });
+          if (atIdx < 0) { setMsg(document.getElementById('dlgMsg'), 'Cet objet n\'est plus dans l\'Atelier.', 'err'); return; }
+          if (q > atQty(atA[atIdx].qty)) { setMsg(document.getElementById('dlgMsg'), 'Tu n\'as que ' + atQty(atA[atIdx].qty) + ' exemplaire(s) à fabriquer dans l\'Atelier.', 'err'); return; }
+          atConsume(atA, atIdx, q);
+        }
+        var res = lotAdd(r.name, r.icon, q, dlgCur.cout, pr, true);
+        document.getElementById('ivQty').value = '1';
+        dlgClose(); refreshViews();
+        setMsg(ivEl.saveMsg, '');
+      } else {
+        if (q > dlgCur.convIds.length) { setMsg(document.getElementById('dlgMsg'), 'Tu n\'as que ' + dlgCur.convIds.length + ' exemplaires en inventaire.', 'err'); return; }
+        var ids = dlgCur.convIds.slice(0, q), name = dlgCur.convName;
+        var tot = 0, kept = [];
+        ivSaved().forEach(function (it) {
+          if (ids.indexOf(it.id) >= 0) tot += entryCost({ kind: 'craft', it: it }); else kept.push(it);
+        });
+        ivStore(kept);
+        var res2 = lotAdd(name, dlgCur.convIcon, q, q ? tot / q : 0, pr, true);
+        dlgClose(); refreshViews();
+        setMsg(document.getElementById('invMsg'), q + ' × ' + name + ' converti' + (q > 1 ? 's' : '') + ' en lot (coût total : ' + fmtInt(tot) + ' K, stock du lot : ' + fmtInt(res2.stock) + '). Vends-le par tas depuis l\'onglet Hôtel de vente.', 'ok');
+      }
+      return;
+    }
     if (!e) { dlgClose(); return; }
+    if (d === 'conv') { dlgConvert(kind, id); return; }
     if (d === 'fm') { dlgClose(); fmSelect(id); }
     else if (d === 'shot-add') shotPick(kind, id);
     else if (d === 'shot-del') { shotDel(kind, id); refreshViews(); dlgBack(kind, id); }
@@ -3667,8 +3807,8 @@
     act.forEach(function (e) { ben += entryNet(e); });
     setSigned(document.getElementById('dBen'), fmtInt(ben) + ' K', ben);
 
-    document.getElementById('dDonutCraft').innerHTML = donutHtml(act.filter(function (e) { return e.kind === 'craft'; }));
-    document.getElementById('dDonutFlip').innerHTML = donutHtml(act.filter(function (e) { return e.kind === 'flip'; }));
+    document.getElementById('dDonutCraft').innerHTML = donutHtml(act.filter(function (e) { return e.kind === 'craft' || e.it.fromCraft; }));
+    document.getElementById('dDonutFlip').innerHTML = donutHtml(act.filter(function (e) { return e.kind === 'flip' && !e.it.fromCraft; }));
 
     var r = periodRange();
     var sold = all.filter(function (e) { return isSold(e) && e.it.soldAt >= r.start && e.it.soldAt < r.end; });
@@ -3924,6 +4064,28 @@
     try { var d = JSON.parse(localStorage.getItem('ku_atelier_stock') || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; }
   }
   function atKey(n) { return String(n).trim().toLowerCase(); }
+  // Cases cochées = ressources déjà achetées. Quand une ressource n'est plus nécessaire
+  // (fabrication terminée, objet retiré), sa case repart de zéro : on oublie le cochage,
+  // sinon le prochain craft du même objet repartirait avec des cases déjà cochées.
+  // En fabrication partielle ou ressource partagée avec un autre objet restant, la case
+  // reste cochée : les ressources achetées pour la suite sont toujours là.
+  function atPruneDone() {
+    var keep = {}, d = atDone(), changed = false;
+    atTotals().forEach(function (t) { keep[t.key] = 1; });
+    Object.keys(d).forEach(function (k) { if (!keep[k]) { delete d[k]; changed = true; } });
+    if (changed) atDoneStore(d);
+    return d;
+  }
+  // Besoin supplémentaire (quantité augmentée, nouvel objet) : les ressources concernées
+  // ne sont plus forcément achetées en totalité, on décoche pour ne pas faire semblant.
+  function atUncheckRows(rows) {
+    var d = atDone(), changed = false;
+    (rows || []).forEach(function (r) {
+      var name = String(r && r.name || '').trim();
+      if (name && d[atKey(name)]) { delete d[atKey(name)]; changed = true; }
+    });
+    if (changed) atDoneStore(d);
+  }
   function atQty(v) { var n = Math.floor(nv(v)); return n < 1 ? 1 : (n > 9999 ? 9999 : n); }
 
   // Totaux par ressource, tous objets confondus
@@ -3962,6 +4124,7 @@
   }
 
   function atRender() {
+    atPruneDone();
     var items = atSaved();
     if (!items.length) {
       atEl.items.innerHTML = '<div class="soon">Aucun objet pour le moment.</div>';
@@ -3982,7 +4145,9 @@
         '<button data-at="plus" aria-label="Plus">+</button></div>' +
         '<button class="at-x" data-at="del" aria-label="Retirer">✕</button>' +
         '<div class="at-act"><button class="btn-s" data-at="crafted">✓ Crafté</button>' +
-        (n > 1 ? '<button class="btn-s alt" data-at="craftedall">✓ Tout crafté (' + n + ')</button>' : '') + '</div></div>';
+        '<button class="btn-s" data-at="lot">📦 Ajouter en lot</button>' +
+        (n > 1 ? '<button class="btn-s alt" data-at="craftedall">✓ Tout crafté (' + n + ')</button>' +
+        '<button class="btn-s alt" data-at="lotall">📦 Tout en lot (' + n + ')</button>' : '') + '</div></div>';
     }).join('');
 
     var done = atDone(), stock = atStock(), tot = atTotals(), all = 0, left = 0;
@@ -4000,35 +4165,54 @@
       : '<div class="soon">Aucune ressource avec une quantité.</div>';
   }
 
-  // Objet crafté en jeu : un exemplaire par unité part dans l'Inventaire, les ressources utilisées sortent du stock
-  function atCraft(a, idx, n) {
+  // Fabrication depuis l'Atelier : ressources consommées retirées du stock, cases décochées
+  // quand la ressource n'est plus nécessaire (atPruneDone). Renvoie de quoi créer les exemplaires.
+  function atConsume(a, idx, n) {
     var it = a[idx];
     n = Math.max(1, Math.min(n, atQty(it.qty)));
     var rows = (it.rows || []).filter(function (r) { return r && String(r.name || '').trim() && nv(r.qty) > 0; })
       .map(function (r) { return { name: r.name, qty: r.qty, price: r.price, icon: r.icon || null }; });
     var cout = 0; rows.forEach(function (r) { cout += nv(r.qty) * nv(r.price); });
-    var st = atStock(), cost = atUnitCost(it, atTotals(), st).v, prix = nv(it.prix);
-    var avgCost = cost;
-    var inv = ivSaved(), base = Date.now();
-    for (var k = n - 1; k >= 0; k--) {
-      inv.unshift({
-        id: base + k, name: it.name, prix: it.prix || '', rows: JSON.parse(JSON.stringify(rows)),
-        avant: it.avant || '', apres: it.apres || '', net: prix > 0 ? prix * (1 - TAX) - cost : -cost,
-        cout: cout, seuil: 0, icon: it.icon || null, cost: cost, price: prix,
-        date: new Date().toISOString(), inv: true
-      });
-    }
-    ivStore(inv);
+    var st = atStock(), cost = atUnitCost(it, atTotals(), st).v;
     rows.forEach(function (r) {
       var key = atKey(r.name), left = Math.max(0, nv(st[key]) - nv(r.qty) * n);
       if (left > 0) st[key] = left; else delete st[key];
     });
     try { localStorage.setItem('ku_atelier_stock', JSON.stringify(st)); } catch (e) {}
     it.qty = atQty(it.qty) - n;
-    if (it.qty < 1) a.splice(idx, 1); else it.lock = avgCost;   /* les exemplaires restants gardent le même coût moyen */
+    if (it.qty < 1) a.splice(idx, 1); else it.lock = cost;   /* les exemplaires restants gardent le même coût moyen */
     atStore(a);
+    atPruneDone();   /* ressources terminées : cases décochées, liste repartie de zéro pour elles */
+    return { it: it, rows: rows, cout: cout, cost: cost, n: n };
+  }
+
+  // Objet crafté en jeu : un exemplaire par unité part dans l'Inventaire
+  function atCraft(a, idx, n) {
+    var c = atConsume(a, idx, n), it = c.it, prix = nv(it.prix);
+    var inv = ivSaved(), base = Date.now();
+    for (var k = c.n - 1; k >= 0; k--) {
+      inv.unshift({
+        id: base + k, name: it.name, prix: it.prix || '', rows: JSON.parse(JSON.stringify(c.rows)),
+        avant: it.avant || '', apres: it.apres || '', net: prix > 0 ? prix * (1 - TAX) - c.cost : -c.cost,
+        cout: c.cout, seuil: 0, icon: it.icon || null, cost: c.cost, price: prix,
+        date: new Date().toISOString(), inv: true
+      });
+    }
+    ivStore(inv);
     refreshViews();
-    setMsg(document.getElementById('atItemMsg'), n + ' × ' + it.name + ' ajouté' + (n > 1 ? 's' : '') + ' à l\'Inventaire (une ligne par objet). Les ressources utilisées sont retirées de ton stock.', 'ok');
+    setMsg(document.getElementById('atItemMsg'), '');
+  }
+
+  // Ajouter en lot depuis l'Atelier : même fenêtre que dans Craft, quantité pré-remplie
+  // (1 à côté de « Crafté », tout à côté de « Tout crafté »), coût = coût de craft complet
+  // (comme depuis Craft ; le Stock ne le réduit pas, sinon un stock plein donnerait un coût de 0).
+  // À la validation, les exemplaires sont consommés de l'Atelier (ressources, cases) puis mis en lot.
+  function atLot(a, idx, n) {
+    var it = a[idx], cost = 0;
+    (it.rows || []).forEach(function (r) { cost += nv(r.qty) * nv(r.price); });
+    if (!(cost > 0) && it.cost != null && isFinite(it.cost)) cost = +it.cost;
+    if (!(cost > 0)) { setMsg(document.getElementById('atItemMsg'), 'Renseigne le prix des ressources pour calculer le coût avant d\'ajouter en lot.', 'err'); return; }
+    dlgLotCraft({ name: it.name, icon: it.icon || null, n: Math.max(1, Math.min(n, atQty(it.qty))) }, cost, it.id);
   }
 
   atEl.items.addEventListener('click', function (e) {
@@ -4039,15 +4223,24 @@
     var idx = -1; a.forEach(function (it, i) { if (String(it.id) === id) idx = i; });
     if (idx < 0) return;
     if (b.dataset.at === 'crafted' || b.dataset.at === 'craftedall') { atCraft(a, idx, b.dataset.at === 'craftedall' ? atQty(a[idx].qty) : 1); return; }
+    if (b.dataset.at === 'lot' || b.dataset.at === 'lotall') { atLot(a, idx, b.dataset.at === 'lotall' ? atQty(a[idx].qty) : 1); return; }
     if (b.dataset.at === 'del') a.splice(idx, 1);
-    else a[idx].qty = Math.max(1, atQty(a[idx].qty) + (b.dataset.at === 'plus' ? 1 : -1));
+    else {
+      a[idx].qty = Math.max(1, atQty(a[idx].qty) + (b.dataset.at === 'plus' ? 1 : -1));
+      if (b.dataset.at === 'plus') atUncheckRows(a[idx].rows);
+    }
     atStore(a); atRender();
   });
   atEl.items.addEventListener('change', function (e) {
     var t = e.target, row = t.closest ? t.closest('.at-item') : null;
     if (!row || t.dataset.at !== 'qty') return;
     var a = atSaved();
-    a.forEach(function (it) { if (String(it.id) === row.dataset.id) it.qty = atQty(t.value); });
+    a.forEach(function (it) {
+      if (String(it.id) !== row.dataset.id) return;
+      var old = atQty(it.qty);
+      it.qty = atQty(t.value);
+      if (it.qty > old) atUncheckRows(it.rows);
+    });
     atStore(a); atRender();
   });
   atEl.shop.addEventListener('click', function (e) {
@@ -4074,7 +4267,7 @@
   document.getElementById('atUncheck').addEventListener('click', function () { atDoneStore({}); atRender(); setMsg(atEl.msg, ''); });
   document.getElementById('atClear').addEventListener('click', function () {
     if (!window.confirm('Vider tout l\'Atelier (objets et liste de courses) ?')) return;
-    atStore([]); atDoneStore({}); try { localStorage.removeItem('ku_atelier_stock'); } catch (e) {} atRender(); setMsg(atEl.msg, 'Atelier vidé.', 'ok');
+    atStore([]); atDoneStore({}); try { localStorage.removeItem('ku_atelier_stock'); } catch (e) {} atRender(); setMsg(atEl.msg, '');
   });
   document.getElementById('atCopy').addEventListener('click', function () {
     var lines = ['Objets à fabriquer :'];
@@ -4087,7 +4280,7 @@
       if (need > 0) lines.push((d[t.key] ? '[x] ' : '[ ] ') + fmtInt(need) + ' × ' + t.name);
     });
     var text = lines.join('\n');
-    var ok = function () { setMsg(atEl.msg, 'Liste copiée dans le presse-papiers.', 'ok'); };
+    var ok = function () { setMsg(atEl.msg, ''); };
     var ko = function () { setMsg(atEl.msg, 'Copie impossible depuis ce navigateur.', 'err'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, ko); else ko();
   });
@@ -4099,12 +4292,13 @@
     var cout = 0; r.rows.forEach(function (x) { cout += nv(x.qty) * nv(x.price); });
     var a = atSaved(), found = null;
     a.forEach(function (it) { if (atKey(it.name) === atKey(r.name)) found = it; });
+    atUncheckRows(r.rows);   /* nouveau besoin : les ressources ne sont pas encore achetées pour ce supplément */
     if (found) { found.qty = Math.min(9999, atQty(found.qty) + r.n); found.rows = r.rows; found.icon = r.icon || found.icon || null; found.cost = cout; delete found.prix; delete found.lock; }
     else a.push({ id: Date.now(), name: r.name, icon: r.icon, qty: r.n, rows: r.rows, cost: cout });
     atStore(a);
     document.getElementById('ivQty').value = '1';
     refreshViews();
-    setMsg(ivEl.saveMsg, 'Ajouté à l\'Atelier : ' + r.n + ' × ' + r.name + '.', 'ok');
+    setMsg(ivEl.saveMsg, '');
   });
 
   // ---------- Transfert vers un autre appareil par lien ----------
@@ -4564,7 +4758,7 @@
   }
   if (!EN) return;
   (function(){var st=document.createElement('style');st.textContent="#calc-runes::before{content:'🔮 Runes'!important}#calc-transc::before{content:'🌙 Dream runes'!important}#calc-alliances::before{content:'💍 Alliances'!important}#calc-montures::before{content:'🐎 Mounts'!important}[data-drop].can::before{content:'⬇ Drop here'!important}";document.head.appendChild(st);})();
-  var D = {"Calculatrice": "Calculator", "Giveaway : 2 000 000 Kamas": "Giveaway: 2,000,000 Kamas", "Serveur Kourial · tirage au sort. Pour participer, réponds au questionnaire du Feedback.": "Kourial server · prize draw. To enter, answer the Feedback questionnaire.", "✍️ Participer": "✍️ Enter", "Fin :": "Ends:", "Thème": "Theme", "🌑 Sombre": "🌑 Dark", "🌍 Terre": "🌍 Earth", "💨 Air": "💨 Air", "🔥 Feu": "🔥 Fire", "💧 Eau": "💧 Water", "(heure de Paris)": "(Paris time)", "Paramètres": "Settings", "Items favoris": "Favorite items", "Recherche un item à ajouter (ex. Arc du Karkanik)": "Search an item to add (e.g. Karkanik Bow)", "Ouvrir dans le Craft": "Open in Craft", "Retirer des favoris": "Remove from favorites", "Mettre en favori": "Add to favorites", "Favori": "Favorite", "Tous les jours": "All days", "⭐ Mes bonus": "⭐ My bonuses", "Mes bonus": "My bonuses", "Lot de": "Batch of", "(actualisation à perte)": "(relisting at a loss)", "(au lot si besoin). Le": "(per batch if needed). The", "(frais déjà payés :": "(fees already paid:", "(rentabilité)": "(profitability)", "(taxe de 2 % déduite)": "(2 % tax deducted)", "(à perte)": "(at a loss)", ") ? Attention : les données actuellement présentes sur cet appareil seront remplacées.": ") ? Warning: the data currently on this device will be replaced.", "). Il manque la partie": "). The following part is missing:", "). Tu peux saisir la recette à la main.": "). You can enter the recipe by hand.", "). Utilise la sauvegarde par fichier.": "). Use the file backup instead.", "Achat de gros": "Bulk purchase", "Achat et vente": "Buy and sell", "Achat-revente": "Flipping", "Actualiser le prix": "Update price", "Actuellement sur cet appareil : aucun objet enregistré.": "Currently on this device: no saved items.", "Actuellement sur cet appareil :": "Currently on this device:", "Agilité": "Agility", "Ajoute des objets depuis la page Craft (bouton « Ajouter à l'Atelier »).": "Add items from the Craft page (\"Add to Workshop\" button).", "Ajouter à l'Atelier": "Add to Workshop", "Ajouté à l'Atelier :": "Added to Workshop:", "Alliances": "Alliances", "Almanax indisponible pour le moment (connexion impossible).": "Almanax unavailable right now (connection failed).", "Almanax indisponible pour le moment (": "Almanax unavailable right now (", "connexion impossible": "connection failed", "Après actualisation à": "After relisting at", "Astuce : prends la capture en jeu, puis Ctrl+V ici.": "Tip: take the screenshot in game, then press Ctrl+V here.", "Atelier vidé.": "Workshop emptied.", "Atelier": "Workshop", "Aucun item craftable trouvé pour cette recherche": "No craftable item found for this search", "Aucun jour avec tes bonus pour le moment.": "No days with your bonuses for now.", "Aucun objet en inventaire : calcul libre. Les objets craftés apparaîtront ici.": "No item in inventory: free calculation. Crafted items will appear here.", "Aucun objet en vente. Mets un objet de ton Inventaire en vente, ou enregistre un achat-revente depuis la page Achat-revente.": "No item for sale. Put an item from your Inventory on sale, or save a flip from the Flipping page.", "Aucun objet pour le moment.": "No items for now.", "Aucun objet vendu pour le moment.": "No items sold for now.", "Aucun résultat": "No results", "Aucune ressource avec une quantité.": "No resource with a quantity.", "Aucune": "None", "Aujourd'hui": "Today", "aujourd'hui": "today", "Avitons": "Avitons", "Bienvenue sur KamasUltra 👋": "Welcome to KamasUltra 👋", "Bénef net par unité": "Net profit per unit", "Bénef net total": "Total net profit", "Bénef total net": "Total net profit", "Bénef net": "Net profit", "Bénéfice avant mise en vente": "Profit before listing", "Bénéfice estimé :": "Estimated profit:", "Bénéfices en attente : après coûts, taxe de 2 % et frais d'actualisation.": "Pending profits: after costs, 2 % tax and relisting fees.", "Bénéfices en attente": "Pending profits", "Bénéfices réalisés": "Realized profits", "Bénéfices": "Profits", "Besoin :": "Needed:", "C'est terminé !": "All done!", "Calculateurs": "Calculators", "Capture enregistrée.": "Screenshot saved.", "Caractéristique": "Characteristic", "Ce fichier n'est pas une image.": "This file is not an image.", "Ce fichier n'est pas une sauvegarde KamasUltra.": "This file is not a KamasUltra backup.", "Chance": "Chance", "Chargement de l'Almanax…": "Loading the Almanax…", "Chemin optimal par caractéristique": "Optimal path per characteristic", "Choisis les bonus à suivre en bas de cette carte : tu verras ici uniquement les jours qui t'intéressent.": "Pick the bonuses to follow at the bottom of this card: you will only see the days you care about here.", "Choisis un item avec sa recette (nom + ressources) avant de continuer.": "Pick an item with its recipe (name + resources) before continuing.", "Choisis un objet pour y enregistrer tes sessions, ou clique sur « 🪄 Forgemager » dans l'Inventaire.": "Pick an item to record your sessions on, or click \"🪄 Forgemagic\" in the Inventory.", "Commencer": "Start", "Copie impossible depuis ce navigateur. Utilise la sauvegarde par fichier.": "Copy not possible from this browser. Use the file backup instead.", "Copie un lien, envoie-le-toi (messagerie, e-mail) puis ouvre-le sur l'autre appareil : le site propose d'importer tes données.": "Copy a link, send it to yourself (messaging, e-mail), then open it on the other device: the site offers to import your data.", "Copier le nom pour l'HDV": "Copy the name for the AH", "Copier le nom": "Copy the name", "Coût de craft :": "Craft cost:", "Coût de craft": "Craft cost", "Coût de cette session": "Cost of this session", "Coût de la rune RA calculé à partir du": "Cost of the RA rune calculated from the", "Coût en kamas (prix du tableau, avitons seulement)": "Cost in kamas (table price, avitons only)", "Coût total de l'objet": "Total cost of the item", "Coût total estimé :": "Estimated total cost:", "Coût total :": "Total cost:", "Coût": "Cost", "Craft rapide": "Quick craft", "Crafté": "Crafted", "crafté": "crafted", "Dashboard": "Dashboard", "Dernière session annulée.": "Last session undone.", "Données jusqu'au": "Data up to", "Décocher tout": "Uncheck all", "Détails techniques": "Technical details", "Elles sont enregistrées": "They are saved", "Enregistrer la session": "Save the session", "Enregistrer": "Save", "Enregistré :": "Saved:", "Feedback": "Feedback", "Fermer le menu": "Close menu", "Fermer": "Close", "Force": "Strength", "Forgemagie déjà enregistrée": "Forgemagic already saved", "Forgemagie :": "Forgemagic:", "Forgemagie": "Forgemagic", "forgemagie": "forgemagic", "Forgemager": "Forgemagic", "Frais d'actualisation payés :": "Relisting fees paid:", "Frais de craft": "Craft fees", "Frais des mises en vente précédentes :": "Fees of previous listings:", "Glisse d'abord un objet de l'Inventaire dans la Forgemagie (ou clique-le), puis colle ta capture.": "First drag an item from the Inventory into Forgemagic (or click it), then paste your screenshot.", "Glisse d'abord un objet de l'Inventaire dans la Forgemagie pour y enregistrer cette session.": "First drag an item from the Inventory into Forgemagic to record this session on it.", "Glisse un objet vers 🪄 Forgemagie ou 🏷️ Mettre en vente (en dessous). Un simple clic ouvre aussi un menu.": "Drag an item to 🪄 Forgemagic or 🏷️ List for sale (below). A simple click also opens a menu.", "Grand Parchemin": "Large Scroll", "Petit Parchemin": "Small Scroll", "Puissant Parchemin": "Powerful Scroll", "Grand": "Large", "Petit": "Small", "Puissant": "Powerful", "Normal": "Normal", "Hôtel de vente": "Auction House", "Il apparaît dans Hôtel de vente.": "It appears in the Auction House.", "Import en cours…": "Importing…", "Import impossible (": "Import impossible (", "Impossible d'écrire les données dans ce navigateur (navigation privée ?).": "Unable to write the data in this browser (private browsing?).", "Impossible de lire ce fichier.": "Unable to read this file.", "Impossible de lire cette image.": "Unable to read this image.", "Impossible de préparer le transfert (": "Unable to prepare the transfer (", "Transfert impossible (": "Transfer impossible (", "Indique la quantité vendue.": "Enter the quantity sold.", "Indique le prix de vente de «": "Enter the selling price of «", "Intelligence": "Intelligence", "Inventaire et forgemagie": "Inventory & Forgemagic", "Inventaire vide. Fabrique un objet depuis l'Atelier (bouton « Crafté ») : il arrivera ici.": "Inventory empty. Make an item from the Workshop (\"Crafted\" button): it will arrive here.", "Inventaire": "Inventory", "Investissement total": "Total investment", "Investissements": "Flipping", "K après taxe de 2 %)": "K after 2 % tax)", "K l'unité). Fixe le prix de vente depuis l'onglet Inventaire.": "K per unit). Set the selling price from the Inventory tab.", "K l'unité. Remise en vente de": "K per unit. Relisting", "K l'unité": "K per unit", "K · prix de vente unitaire :": "K · unit selling price:", "K). Actualiser quand même ?": "K). Update anyway?", "K, ajoutés à son coût)": "K, added to its cost)", "K, bénéfice potentiel": "K, potential profit", "K, bénéfice": "K, profit", "K. Tu peux en enchaîner une autre.": "K. You can chain another one.", "K : frais +": "K: fees +", "K / lot": "K / batch", "KamasUltra est gratuit et évolue grâce à vos retours. Un bug, une idée, un calcul qui te paraît faux, une page peu pratique : dis-le-moi, ça prend une minute.": "KamasUltra is free and grows thanks to your feedback. A bug, an idea, a calculation that looks wrong, an impractical page: tell me, it takes a minute.", "Le formulaire s'ouvre dans un nouvel onglet. Merci !": "The form opens in a new tab. Thank you!", "Le formulaire sera disponible très bientôt.": "The form will be available very soon.", "Le lot apparaît dans Hôtel de vente avec son stock.": "The batch appears in the Auction House with its stock.", "Les 6 caractéristiques": "The 6 characteristics", "Lien copié : envoie-le-toi (messagerie, e-mail) et ouvre-le sur l'autre appareil.": "Link copied: send it to yourself (messaging, e-mail) and open it on the other device.", "Liste copiée dans le presse-papiers.": "List copied to the clipboard.", "Liste de courses :": "Shopping list:", "Liste de courses": "Shopping list", "Menu principal": "Main menu", "Menu": "Menu", "Mettre en vente": "List for sale", "mettre en vente": "list for sale", "Minerai d'or": "Gold ore", "Éditer": "Edit", "Mois": "Month", "Montures": "Mounts", "Nom de l'item": "Item name", "Niv.": "Lvl", "Note le nom, le": "Note the name, the", "Objets vendus": "Items sold", "Objets à fabriquer :": "Items to craft:", "Objets à fabriquer": "Items to craft", "Objet": "Item", "Or nécessaire par alliance": "Gold needed per alliance", "Ouvrir le menu": "Open menu", "PV Alliance": "Alliance HP", "Par caractéristique": "By characteristic", "Par catégorie": "By category", "Paramètres du craft": "Craft settings", "Parchemins": "Scrolls", "Parchemin": "Scroll", "Parchotage": "Scroll crafting", "Partie": "Part", "Pas de compte : tes données restent": "No account: your data stays", "Passer la visite": "Skip the tour", "Passer": "Skip", "Plus de place dans ce navigateur : retire des captures d'objets que tu n'utilises plus.": "No more room in this browser: remove screenshots of items you no longer use.", "Précédent": "Previous", "Suivant": "Next", "Terminer": "Finish", "Prix HDV PA": "AH price PA", "Prix HDV RA": "AH price RA", "Prix HDV": "AH price", "Prix en HDV": "AH price", "Prix d'achat unitaire :": "Unit purchase price:", "Prix d'achat unitaire": "Unit purchase price", "Prix d'achat": "Purchase price", "Prix de base": "Base price", "Prix de mise en vente minimum pour être rentable, taxe de 2 % comprise.": "Minimum listing price to be profitable, 2 % tax included.", "Prix de vente après taxe de 2 %, moins le prix d'achat.": "Selling price after 2 % tax, minus the purchase price.", "Prix de vente en HDV": "Selling price in the AH", "Prix de vente unitaire après taxe de 2 %, moins le prix d'achat unitaire, multiplié par la quantité.": "Unit selling price after 2 % tax, minus the unit purchase price, multiplied by the quantity.", "Prix de vente unitaire": "Unit selling price", "Prix de vente": "Selling price", "Prix du Reflet onirique": "Dream Reflection price", "Prix minimum pour une prochaine actualisation :": "Minimum price for the next relisting:", "Prix ressource": "Resource price", "Prix unitaire (K)": "Unit price (K)", "Préparation…": "Preparing…", "Prochain Almanax": "Next Almanax", "Quantité achetée": "Quantity bought", "Quantité d'alliance possible": "Possible alliance quantity", "Quantité d'alliances": "Alliance quantity", "Quantité d'or requise": "Gold quantity required", "Quantité d'or": "Gold quantity", "Quantité": "Quantity", "Que faire de cet objet ?": "What to do with this item?", "Recette : ressources nécessaires": "Recipe: required resources", "Recette importée (": "Recipe imported (", "Recherche un item (ex. Arc du Karkanik)": "Search an item (e.g. Karkanik Bow)", "Recherche un item (ex. Cape Rykke)": "Search an item (e.g. Rykke Cloak)", "Recherche…": "Searching…", "Remettre en vente": "Put back on sale", "Remplacer": "Replace", "Renseigne le nom de l'objet, le prix d'achat et le prix de vente": "Fill in the item name, the purchase price and the selling price", "Ressource n°": "Resource #", "Ressource": "Resource", "Restauration annulée. Rien n'a été modifié.": "Restore cancelled. Nothing was changed.", "Restaurer la sauvegarde": "Restore the backup", "Reste à acheter :": "Left to buy:", "Retirer la capture": "Remove the screenshot", "Retirer de la vente": "Remove from sale", "Retirer": "Remove", "Retour au Dashboard": "Back to the Dashboard", "Rien en vente": "Nothing for sale", "Rien à afficher.": "Nothing to display.", "Rune la plus rentable": "Most profitable rune", "Runes songes": "Dream runes", "Runes": "Runes", "Rune": "Rune", "Réessayer": "Retry", "Répartition des bénéfices en attente": "Breakdown of pending profits", "Répartition des bénéfices": "Profit breakdown", "Résultat": "Result", "Sagesse": "Wisdom", "Saisis au moins un prix": "Enter at least one price", "Saisis la valeur de ton stock de runes avant et après la session.": "Enter the value of your rune stock before and after the session.", "Saisis les valeurs de ta session, puis enregistre : son coût s'ajoute au coût de l'objet. Tu peux enchaîner plusieurs sessions.": "Enter your session values, then save: its cost is added to the item's cost. You can chain several sessions.", "Sans nom": "Unnamed", "Sauvegarde créée : le fichier «": "Backup created: the file «", "Sauvegarde restaurée, rechargement…": "Backup restored, reloading…", "Semaine": "Week", "Session enregistrée :": "Session saved:", "Session enregistrée sur «": "Session saved on «", "Seuil de rentabilité": "Break-even threshold", "Seuils de rentabilité": "Break-even thresholds", "Soit": "That is", "Somme des ressources, au prix saisi pour un exemplaire.": "Sum of the resources, at the entered price for one copy.", "Stock restant :": "Remaining stock:", "Supprimer «": "Delete «", "Supprimer": "Delete", "Synchronisation et sauvegarde": "Sync & backup", "Synchronisation et Sauvegarde": "Sync & backup", "Total": "Total", "Tous les types": "All types", "Toutes les parties sont reçues, vérification…": "All parts received, checking…", "Toutes les statistiques": "All statistics", "Tu n'as que": "You only have", "Télécharge un fichier avec toutes tes données et garde-le de côté (ou envoie-le-toi). Tu pourras le recharger ici ou sur un autre appareil. Il ne contient que les données de ce site : garde-le pour toi si tu ne veux pas partager tes prix.": "Download a file with all your data and keep it aside (or send it to yourself). You can reload it here or on another device. It only contains this site's data: keep it to yourself if you do not want to share your prices.", "Valeur du stock :": "Stock value:", "Valeur estimée du stock de runes après la session": "Estimated value of the rune stock after the session", "Valeur estimée du stock de runes avant la session": "Estimated value of the rune stock before the session", "Vendu le": "Sold on", "Vendus (": "Sold (", "Vendus": "Sold", "Vendu": "Sold", "Ventes": "Sales", "Vente": "Sale", "Vider tout l'Atelier (objets et liste de courses) ?": "Empty the whole Workshop (items and shopping list)?", "Visite guidée": "Guided tour", "Vitalité": "Vitality", "Voir l'Almanax officiel": "See the official Almanax", "Almanax officiel": "Official Almanax", "Voir le détail du calcul": "See the calculation details", "Voir les résultats pour :": "See the results for:", "Voir plus de jours": "See more days", "aucun jour connu pour l'instant": "no known day yet", "aucune recette trouvée pour cet item": "no recipe found for this item", "bénéfice estimé": "estimated profit", "bénéfice net": "net profit", "coût de craft": "craft cost", "d'Agilité": "of Agility", "d'Intelligence": "of Intelligence", "de Chance": "of Chance", "de Force": "of Strength", "de Sagesse": "of Wisdom", "de Vitalité": "of Vitality", "dans ce navigateur, sur cet appareil uniquement": "in this browser, on this device only", "données trop volumineuses": "data too large", "contenu invalide": "invalid content", "navigateur trop ancien": "browser too old", "nom introuvable": "name not found", "réponse inattendue": "unexpected response", "en vente. Modifie le prix ici quand tu le changes en jeu : les frais de": "for sale. Edit the price here when you change it in game: the fees of", "sont comptés dans ton bénéfice.": "are counted in your profit.", "ainsi que la quantité": "as well as the quantity", "ajouté": "added", "avant d'enregistrer.": "before saving.", "en inventaire.": "in inventory.", "la capture du jet": "the roll screenshot", "lien de transfert": "transfer link", "liste de courses": "shopping list", "objet en vente": "item for sale", "objets en vente": "items for sale", "objet vendu": "item sold", "objets vendus": "items sold", "objets": "items", "objet": "item", "prix PA (3 runes PA)": "PA price (3 PA runes)", "prix de base (9 runes)": "base price (9 runes)", "prix d'achat": "purchase price", "prix de vente visé": "target selling price", "prix manquant": "missing price", "ressources). Il te reste à saisir les prix.": "resources). You still need to enter the prices.", "reçue (": "received (", "sans bénéfice, non représenté": "no profit, not shown", "sur cet appareil": "on this device", "unités (": "units (", "unités en stock.": "units in stock.", "· déjà vendus :": "· already sold:", "· stock :": "· stock:", "· Source :": "· Source:", "» a été téléchargé. Garde-le précieusement.": "» has been downloaded. Keep it safe.", "» avant de le mettre en vente.": "» before listing it for sale.", "» est maintenant dans l'onglet Hôtel de vente.": "» is now in the Auction House tab.", "» est retiré de la vente et revient dans l'Inventaire": "» is removed from sale and returns to the Inventory", "À ce prix, l'actualisation te fait perdre de l'argent (bénéfice potentiel :": "At this price, relisting makes you lose money (potential profit:", "À ce prix, l'actualisation te fait perdre de l'argent (bénéfice :": "At this price, relisting makes you lose money (profit:", "à l'Inventaire (coût :": "to the Inventory (cost:", "à l'Inventaire (une ligne par objet). Les ressources utilisées sont retirées de ton stock.": "to the Inventory (one line per item). The resources used are removed from your stock.", "← Retour à l'inventaire": "← Back to the inventory", "↩ Annuler la dernière session": "↩ Undo the last session", "↩ Retirer de la vente": "↩ Remove from sale", "⚙ Choisir mes bonus à suivre (": "⚙ Choose the bonuses to follow (", "⚠️ Les données de l'appareil qui reçoit sont remplacées.": "⚠️ The data of the receiving device is replaced.", "⚠️ Une restauration remplace les données de cet appareil.": "⚠️ A restore replaces this device's data.", "✍️ Donner mon avis": "✍️ Give my feedback", "✓ Tout crafté (": "✓ All crafted (", "✕ Fermer": "✕ Close", "✨ Actualiser les prix": "✨ Update prices", "Actualiser": "Update", "⬆️ Restaurer un fichier": "⬆️ Restore a file", "⬇ Glisse ici un objet de l'Inventaire : il ira dans l'Hôtel de vente": "⬇ Drag an Inventory item here: it will go to the Auction House", "⬇ Glisse ici un objet de l'Inventaire": "⬇ Drag an Inventory item here", "⬇️ Télécharger ma sauvegarde": "⬇️ Download my backup", "🎨 Une page ou un bouton peu pratique": "🎨 An impractical page or button", "🐞 Un bug ou une erreur de calcul": "🐞 A bug or a calculation error", "👍 Ce que tu aimes (ça aide aussi !)": "👍 What you like (it helps too!)", "👑 Top rentabilité": "👑 Top profitability", "💡 Une idée de fonctionnalité": "💡 A feature idea", "💾 Sauvegarde par fichier": "💾 File backup", "📋 Copier la liste": "📋 Copy the list", "📋 Copier le nom": "📋 Copy the name", "📋 Ctrl+V : colle ici le jet de l'objet": "📋 Ctrl+V: paste the item's roll here", "📋 Ctrl+V pour remplacer": "📋 Ctrl+V to replace", "📜 Mémo – Parchotage 100": "📜 Memo – Scroll crafting 100", "📱 Transférer vers un autre appareil": "📱 Transfer to another device", "🔗 Copier un lien de transfert": "🔗 Copy a transfer link", "🗑 Vider l'Atelier": "🗑 Empty the Workshop", "🗑 Vider le formulaire": "🗑 Clear the form", "🛒 Liste de courses": "🛒 Shopping list", "🧬 Génétons": "🧬 Genetons", "Génétons": "Genetons", "🧮 Calcul des quantités": "🧮 Quantity calculation", "Vider l'Atelier": "Empty the Workshop", "Vider le formulaire": "Clear the form", "Copier la liste": "Copy the list", "Décocher": "Uncheck", "Tout crafté": "All crafted", "Donner mon avis": "Give my feedback", "Ctrl+V pour remplacer": "Ctrl+V to replace", "Annuler": "Cancel", "Ajouter": "Add", "Moins": "Less", "Plus": "More", "Stock de": "Stock of", "Stock": "Stock", "Jet de l'objet": "Item roll", "Capture du jet": "Roll screenshot", "Aucun": "No", "Répartition": "Breakdown", "Gen": "Gen", "Retirer cet objet de la forgemagie": "Remove this item from forgemagic", "Glisse vers l'Inventaire quand il est crafté": "Drag to the Inventory once crafted", "Glisse vers l'Inventaire pour retirer de la vente": "Drag to the Inventory to remove from sale", "Clique pour agrandir": "Click to enlarge", "Ajouter une capture": "Add a screenshot", "Taxe": "Tax", "Frais": "Fees", "En vente": "For sale", "Bénéfice": "Profit", "Nom": "Name", "Prix": "Price", "Date": "Date", "Dashboard 🚀": "Dashboard 🚀", "(moy.)": "(avg.)", "ressources": "resources", "ressource": "resource", "Quantité vendue": "Quantity sold", "Semaine du": "Week of", "Mémo": "Memo", "Taxe de 2 %": "2 % tax", ". Elles disparaissent si tu vides ton navigateur ou changes d'appareil. Transfère-les par lien ou garde un fichier de sauvegarde.": ". They disappear if you clear your browser or change device. Transfer them with a link or keep a backup file.", ": les objets vont directement dans l'Inventaire, un par exemplaire, avec leur coût de craft (tu fixeras le prix de vente là-bas).": ": items go straight to the Inventory, one per copy, with their craft cost (you will set the selling price there).", ": prépare la liste de courses et marque les crafts au fur et à mesure.": ": prepare the shopping list and tick off crafts as you go.", "Do Mélée": "Melee Dmg", "Ré Dist": "Ranged Res", "Ré Mélée": "Melee Res", "Do Dist": "Ranged Dmg", "Do Arme": "Weapon Dmg", "Do So": "Spell Dmg", ". Un simple clic ouvre aussi un menu.": ". A simple click also opens a menu."};
+  var D = {"Calculatrice": "Calculator", "Giveaway : 2 000 000 Kamas": "Giveaway: 2,000,000 Kamas", "Serveur Kourial · tirage au sort. Pour participer, réponds au questionnaire du Feedback.": "Kourial server · prize draw. To enter, answer the Feedback questionnaire.", "✍️ Participer": "✍️ Enter", "Fin :": "Ends:", "Thème": "Theme", "🌑 Sombre": "🌑 Dark", "🌍 Terre": "🌍 Earth", "💨 Air": "💨 Air", "🔥 Feu": "🔥 Fire", "💧 Eau": "💧 Water", "(heure de Paris)": "(Paris time)", "Paramètres": "Settings", "Items favoris": "Favorite items", "Recherche un item à ajouter (ex. Arc du Karkanik)": "Search an item to add (e.g. Karkanik Bow)", "Ouvrir dans le Craft": "Open in Craft", "Retirer des favoris": "Remove from favorites", "Mettre en favori": "Add to favorites", "Favori": "Favorite", "Tous les jours": "All days", "⭐ Mes bonus": "⭐ My bonuses", "Mes bonus": "My bonuses", "Lot de": "Batch of", "(actualisation à perte)": "(relisting at a loss)", "(au lot si besoin). Le": "(per batch if needed). The", "(frais déjà payés :": "(fees already paid:", "(rentabilité)": "(profitability)", "(taxe de 2 % déduite)": "(2 % tax deducted)", "(à perte)": "(at a loss)", ") ? Attention : les données actuellement présentes sur cet appareil seront remplacées.": ") ? Warning: the data currently on this device will be replaced.", "). Il manque la partie": "). The following part is missing:", "). Tu peux saisir la recette à la main.": "). You can enter the recipe by hand.", "). Utilise la sauvegarde par fichier.": "). Use the file backup instead.", "Achat de gros": "Bulk purchase", "Achat et vente": "Buy and sell", "Achat-revente": "Flipping", "Actualiser le prix": "Update price", "Actuellement sur cet appareil : aucun objet enregistré.": "Currently on this device: no saved items.", "Actuellement sur cet appareil :": "Currently on this device:", "Agilité": "Agility", "Ajoute des objets depuis la page Craft (bouton « Ajouter à l'Atelier »).": "Add items from the Craft page (\"Add to Workshop\" button).", "Ajouter à l'Atelier": "Add to Workshop", "Ajouter en lot": "Add as batch", "Tout en lot": "All as batch", "Convertir en lot": "Convert to batch", "Quantité craftée": "Quantity crafted", "Quantité à convertir": "Quantity to convert", "Prix de vente unitaire en HDV": "Unit selling price on the market", "Coût de craft unitaire": "Unit crafting cost", "exemplaires en lot": "copies to a batch", "Convertir les": "Convert the", "Ajouté à l'Atelier :": "Added to Workshop:", "Alliances": "Alliances", "Almanax indisponible pour le moment (connexion impossible).": "Almanax unavailable right now (connection failed).", "Almanax indisponible pour le moment (": "Almanax unavailable right now (", "connexion impossible": "connection failed", "Après actualisation à": "After relisting at", "Astuce : prends la capture en jeu, puis Ctrl+V ici.": "Tip: take the screenshot in game, then press Ctrl+V here.", "Atelier vidé.": "Workshop emptied.", "Atelier": "Workshop", "Aucun item craftable trouvé pour cette recherche": "No craftable item found for this search", "Aucun jour avec tes bonus pour le moment.": "No days with your bonuses for now.", "Aucun objet en inventaire : calcul libre. Les objets craftés apparaîtront ici.": "No item in inventory: free calculation. Crafted items will appear here.", "Aucun objet en vente. Mets un objet de ton Inventaire en vente, ou enregistre un achat-revente depuis la page Achat-revente.": "No item for sale. Put an item from your Inventory on sale, or save a flip from the Flipping page.", "Aucun objet pour le moment.": "No items for now.", "Aucun objet vendu pour le moment.": "No items sold for now.", "Aucun résultat": "No results", "Aucune ressource avec une quantité.": "No resource with a quantity.", "Aucune": "None", "Aujourd'hui": "Today", "aujourd'hui": "today", "Avitons": "Avitons", "Bienvenue sur KamasUltra 👋": "Welcome to KamasUltra 👋", "Bénef net par unité": "Net profit per unit", "Bénef net total": "Total net profit", "Bénef total net": "Total net profit", "Bénef net": "Net profit", "Bénéfice avant mise en vente": "Profit before listing", "Bénéfice estimé :": "Estimated profit:", "Bénéfices en attente : après coûts, taxe de 2 % et frais d'actualisation.": "Pending profits: after costs, 2 % tax and relisting fees.", "Bénéfices en attente": "Pending profits", "Bénéfices réalisés": "Realized profits", "Bénéfices": "Profits", "Besoin :": "Needed:", "C'est terminé !": "All done!", "Calculateurs": "Calculators", "Capture enregistrée.": "Screenshot saved.", "Caractéristique": "Characteristic", "Ce fichier n'est pas une image.": "This file is not an image.", "Ce fichier n'est pas une sauvegarde KamasUltra.": "This file is not a KamasUltra backup.", "Chance": "Chance", "Chargement de l'Almanax…": "Loading the Almanax…", "Chemin optimal par caractéristique": "Optimal path per characteristic", "Choisis les bonus à suivre en bas de cette carte : tu verras ici uniquement les jours qui t'intéressent.": "Pick the bonuses to follow at the bottom of this card: you will only see the days you care about here.", "Choisis un item avec sa recette (nom + ressources) avant de continuer.": "Pick an item with its recipe (name + resources) before continuing.", "Choisis un objet pour y enregistrer tes sessions, ou clique sur « 🪄 Forgemager » dans l'Inventaire.": "Pick an item to record your sessions on, or click \"🪄 Forgemagic\" in the Inventory.", "Commencer": "Start", "Copie impossible depuis ce navigateur. Utilise la sauvegarde par fichier.": "Copy not possible from this browser. Use the file backup instead.", "Copie un lien, envoie-le-toi (messagerie, e-mail) puis ouvre-le sur l'autre appareil : le site propose d'importer tes données.": "Copy a link, send it to yourself (messaging, e-mail), then open it on the other device: the site offers to import your data.", "Copier le nom pour l'HDV": "Copy the name for the AH", "Copier le nom": "Copy the name", "Coût de craft :": "Craft cost:", "Coût de craft": "Craft cost", "Coût de cette session": "Cost of this session", "Coût de la rune RA calculé à partir du": "Cost of the RA rune calculated from the", "Coût en kamas (prix du tableau, avitons seulement)": "Cost in kamas (table price, avitons only)", "Coût total de l'objet": "Total cost of the item", "Coût total estimé :": "Estimated total cost:", "Coût total :": "Total cost:", "Coût": "Cost", "Craft rapide": "Quick craft", "Crafté": "Crafted", "crafté": "crafted", "Dashboard": "Dashboard", "Dernière session annulée.": "Last session undone.", "Données jusqu'au": "Data up to", "Décocher tout": "Uncheck all", "Détails techniques": "Technical details", "Elles sont enregistrées": "They are saved", "Enregistrer la session": "Save the session", "Enregistrer": "Save", "Enregistré :": "Saved:", "Feedback": "Feedback", "Fermer le menu": "Close menu", "Fermer": "Close", "Force": "Strength", "Forgemagie déjà enregistrée": "Forgemagic already saved", "Forgemagie :": "Forgemagic:", "Forgemagie": "Forgemagic", "forgemagie": "forgemagic", "Forgemager": "Forgemagic", "Frais d'actualisation payés :": "Relisting fees paid:", "Frais de craft": "Craft fees", "Frais des mises en vente précédentes :": "Fees of previous listings:", "Glisse d'abord un objet de l'Inventaire dans la Forgemagie (ou clique-le), puis colle ta capture.": "First drag an item from the Inventory into Forgemagic (or click it), then paste your screenshot.", "Glisse d'abord un objet de l'Inventaire dans la Forgemagie pour y enregistrer cette session.": "First drag an item from the Inventory into Forgemagic to record this session on it.", "Glisse un objet vers 🪄 Forgemagie ou 🏷️ Mettre en vente (en dessous). Un simple clic ouvre aussi un menu.": "Drag an item to 🪄 Forgemagic or 🏷️ List for sale (below). A simple click also opens a menu.", "Grand Parchemin": "Large Scroll", "Petit Parchemin": "Small Scroll", "Puissant Parchemin": "Powerful Scroll", "Grand": "Large", "Petit": "Small", "Puissant": "Powerful", "Normal": "Normal", "Hôtel de vente": "Auction House", "Il apparaît dans Hôtel de vente.": "It appears in the Auction House.", "Import en cours…": "Importing…", "Import impossible (": "Import impossible (", "Impossible d'écrire les données dans ce navigateur (navigation privée ?).": "Unable to write the data in this browser (private browsing?).", "Impossible de lire ce fichier.": "Unable to read this file.", "Impossible de lire cette image.": "Unable to read this image.", "Impossible de préparer le transfert (": "Unable to prepare the transfer (", "Transfert impossible (": "Transfer impossible (", "Indique la quantité vendue.": "Enter the quantity sold.", "Indique le prix de vente de «": "Enter the selling price of «", "Intelligence": "Intelligence", "Inventaire et forgemagie": "Inventory & Forgemagic", "Inventaire vide. Fabrique un objet depuis l'Atelier (bouton « Crafté ») : il arrivera ici.": "Inventory empty. Make an item from the Workshop (\"Crafted\" button): it will arrive here.", "Inventaire": "Inventory", "Investissement total": "Total investment", "Investissements": "Flipping", "K après taxe de 2 %)": "K after 2 % tax)", "K l'unité). Fixe le prix de vente depuis l'onglet Inventaire.": "K per unit). Set the selling price from the Inventory tab.", "K l'unité. Remise en vente de": "K per unit. Relisting", "K l'unité": "K per unit", "K · prix de vente unitaire :": "K · unit selling price:", "K). Actualiser quand même ?": "K). Update anyway?", "K, ajoutés à son coût)": "K, added to its cost)", "K, bénéfice potentiel": "K, potential profit", "K, bénéfice": "K, profit", "K. Tu peux en enchaîner une autre.": "K. You can chain another one.", "K : frais +": "K: fees +", "K / lot": "K / batch", "KamasUltra est gratuit et évolue grâce à vos retours. Un bug, une idée, un calcul qui te paraît faux, une page peu pratique : dis-le-moi, ça prend une minute.": "KamasUltra is free and grows thanks to your feedback. A bug, an idea, a calculation that looks wrong, an impractical page: tell me, it takes a minute.", "Le formulaire s'ouvre dans un nouvel onglet. Merci !": "The form opens in a new tab. Thank you!", "Le formulaire sera disponible très bientôt.": "The form will be available very soon.", "Le lot apparaît dans Hôtel de vente avec son stock.": "The batch appears in the Auction House with its stock.", "Les 6 caractéristiques": "The 6 characteristics", "Lien copié : envoie-le-toi (messagerie, e-mail) et ouvre-le sur l'autre appareil.": "Link copied: send it to yourself (messaging, e-mail) and open it on the other device.", "Liste copiée dans le presse-papiers.": "List copied to the clipboard.", "Liste de courses :": "Shopping list:", "Liste de courses": "Shopping list", "Menu principal": "Main menu", "Menu": "Menu", "Mettre en vente": "List for sale", "mettre en vente": "list for sale", "Minerai d'or": "Gold ore", "Éditer": "Edit", "Mois": "Month", "Montures": "Mounts", "Nom de l'item": "Item name", "Niv.": "Lvl", "Note le nom, le": "Note the name, the", "Objets vendus": "Items sold", "Objets à fabriquer :": "Items to craft:", "Objets à fabriquer": "Items to craft", "Objet": "Item", "Or nécessaire par alliance": "Gold needed per alliance", "Ouvrir le menu": "Open menu", "PV Alliance": "Alliance HP", "Par caractéristique": "By characteristic", "Par catégorie": "By category", "Paramètres du craft": "Craft settings", "Parchemins": "Scrolls", "Parchemin": "Scroll", "Parchotage": "Scroll crafting", "Partie": "Part", "Pas de compte : tes données restent": "No account: your data stays", "Passer la visite": "Skip the tour", "Passer": "Skip", "Plus de place dans ce navigateur : retire des captures d'objets que tu n'utilises plus.": "No more room in this browser: remove screenshots of items you no longer use.", "Précédent": "Previous", "Suivant": "Next", "Terminer": "Finish", "Prix HDV PA": "AH price PA", "Prix HDV RA": "AH price RA", "Prix HDV": "AH price", "Prix en HDV": "AH price", "Prix d'achat unitaire :": "Unit purchase price:", "Prix d'achat unitaire": "Unit purchase price", "Prix d'achat": "Purchase price", "Prix de base": "Base price", "Prix de mise en vente minimum pour être rentable, taxe de 2 % comprise.": "Minimum listing price to be profitable, 2 % tax included.", "Prix de vente après taxe de 2 %, moins le prix d'achat.": "Selling price after 2 % tax, minus the purchase price.", "Prix de vente en HDV": "Selling price in the AH", "Prix de vente unitaire après taxe de 2 %, moins le prix d'achat unitaire, multiplié par la quantité.": "Unit selling price after 2 % tax, minus the unit purchase price, multiplied by the quantity.", "Prix de vente unitaire": "Unit selling price", "Prix de vente": "Selling price", "Prix du Reflet onirique": "Dream Reflection price", "Prix minimum pour une prochaine actualisation :": "Minimum price for the next relisting:", "Prix ressource": "Resource price", "Prix unitaire (K)": "Unit price (K)", "Préparation…": "Preparing…", "Prochain Almanax": "Next Almanax", "Quantité achetée": "Quantity bought", "Quantité d'alliance possible": "Possible alliance quantity", "Quantité d'alliances": "Alliance quantity", "Quantité d'or requise": "Gold quantity required", "Quantité d'or": "Gold quantity", "Quantité": "Quantity", "Que faire de cet objet ?": "What to do with this item?", "Recette : ressources nécessaires": "Recipe: required resources", "Recette importée (": "Recipe imported (", "Recherche un item (ex. Arc du Karkanik)": "Search an item (e.g. Karkanik Bow)", "Recherche un item (ex. Cape Rykke)": "Search an item (e.g. Rykke Cloak)", "Recherche…": "Searching…", "Remettre en vente": "Put back on sale", "Remplacer": "Replace", "Renseigne le nom de l'objet, le prix d'achat et le prix de vente": "Fill in the item name, the purchase price and the selling price", "Ressource n°": "Resource #", "Ressource": "Resource", "Restauration annulée. Rien n'a été modifié.": "Restore cancelled. Nothing was changed.", "Restaurer la sauvegarde": "Restore the backup", "Reste à acheter :": "Left to buy:", "Retirer la capture": "Remove the screenshot", "Retirer de la vente": "Remove from sale", "Retirer": "Remove", "Retour au Dashboard": "Back to the Dashboard", "Rien en vente": "Nothing for sale", "Rien à afficher.": "Nothing to display.", "Rune la plus rentable": "Most profitable rune", "Runes songes": "Dream runes", "Runes": "Runes", "Rune": "Rune", "Réessayer": "Retry", "Répartition des bénéfices en attente": "Breakdown of pending profits", "Répartition des bénéfices": "Profit breakdown", "Résultat": "Result", "Sagesse": "Wisdom", "Saisis au moins un prix": "Enter at least one price", "Saisis la valeur de ton stock de runes avant et après la session.": "Enter the value of your rune stock before and after the session.", "Saisis les valeurs de ta session, puis enregistre : son coût s'ajoute au coût de l'objet. Tu peux enchaîner plusieurs sessions.": "Enter your session values, then save: its cost is added to the item's cost. You can chain several sessions.", "Sans nom": "Unnamed", "Sauvegarde créée : le fichier «": "Backup created: the file «", "Sauvegarde restaurée, rechargement…": "Backup restored, reloading…", "Semaine": "Week", "Session enregistrée :": "Session saved:", "Session enregistrée sur «": "Session saved on «", "Seuil de rentabilité": "Break-even threshold", "Seuils de rentabilité": "Break-even thresholds", "Soit": "That is", "Somme des ressources, au prix saisi pour un exemplaire.": "Sum of the resources, at the entered price for one copy.", "Stock restant :": "Remaining stock:", "Supprimer «": "Delete «", "Supprimer": "Delete", "Synchronisation et sauvegarde": "Sync & backup", "Synchronisation et Sauvegarde": "Sync & backup", "Total": "Total", "Tous les types": "All types", "Toutes les parties sont reçues, vérification…": "All parts received, checking…", "Toutes les statistiques": "All statistics", "Tu n'as que": "You only have", "Télécharge un fichier avec toutes tes données et garde-le de côté (ou envoie-le-toi). Tu pourras le recharger ici ou sur un autre appareil. Il ne contient que les données de ce site : garde-le pour toi si tu ne veux pas partager tes prix.": "Download a file with all your data and keep it aside (or send it to yourself). You can reload it here or on another device. It only contains this site's data: keep it to yourself if you do not want to share your prices.", "Valeur du stock :": "Stock value:", "Valeur estimée du stock de runes après la session": "Estimated value of the rune stock after the session", "Valeur estimée du stock de runes avant la session": "Estimated value of the rune stock before the session", "Vendu le": "Sold on", "Vendus (": "Sold (", "Vendus": "Sold", "Vendu": "Sold", "Ventes": "Sales", "Vente": "Sale", "Vider tout l'Atelier (objets et liste de courses) ?": "Empty the whole Workshop (items and shopping list)?", "Visite guidée": "Guided tour", "Vitalité": "Vitality", "Voir l'Almanax officiel": "See the official Almanax", "Almanax officiel": "Official Almanax", "Voir le détail du calcul": "See the calculation details", "Voir les résultats pour :": "See the results for:", "Voir plus de jours": "See more days", "aucun jour connu pour l'instant": "no known day yet", "aucune recette trouvée pour cet item": "no recipe found for this item", "bénéfice estimé": "estimated profit", "bénéfice net": "net profit", "coût de craft": "craft cost", "d'Agilité": "of Agility", "d'Intelligence": "of Intelligence", "de Chance": "of Chance", "de Force": "of Strength", "de Sagesse": "of Wisdom", "de Vitalité": "of Vitality", "dans ce navigateur, sur cet appareil uniquement": "in this browser, on this device only", "données trop volumineuses": "data too large", "contenu invalide": "invalid content", "navigateur trop ancien": "browser too old", "nom introuvable": "name not found", "réponse inattendue": "unexpected response", "en vente. Modifie le prix ici quand tu le changes en jeu : les frais de": "for sale. Edit the price here when you change it in game: the fees of", "sont comptés dans ton bénéfice.": "are counted in your profit.", "ainsi que la quantité": "as well as the quantity", "ajouté": "added", "avant d'enregistrer.": "before saving.", "en inventaire.": "in inventory.", "la capture du jet": "the roll screenshot", "lien de transfert": "transfer link", "liste de courses": "shopping list", "objet en vente": "item for sale", "objets en vente": "items for sale", "objet vendu": "item sold", "objets vendus": "items sold", "objets": "items", "objet": "item", "prix PA (3 runes PA)": "PA price (3 PA runes)", "prix de base (9 runes)": "base price (9 runes)", "prix d'achat": "purchase price", "prix de vente visé": "target selling price", "prix manquant": "missing price", "ressources). Il te reste à saisir les prix.": "resources). You still need to enter the prices.", "reçue (": "received (", "sans bénéfice, non représenté": "no profit, not shown", "sur cet appareil": "on this device", "unités (": "units (", "unités en stock.": "units in stock.", "· déjà vendus :": "· already sold:", "· stock :": "· stock:", "· Source :": "· Source:", "» a été téléchargé. Garde-le précieusement.": "» has been downloaded. Keep it safe.", "» avant de le mettre en vente.": "» before listing it for sale.", "» est maintenant dans l'onglet Hôtel de vente.": "» is now in the Auction House tab.", "» est retiré de la vente et revient dans l'Inventaire": "» is removed from sale and returns to the Inventory", "À ce prix, l'actualisation te fait perdre de l'argent (bénéfice potentiel :": "At this price, relisting makes you lose money (potential profit:", "À ce prix, l'actualisation te fait perdre de l'argent (bénéfice :": "At this price, relisting makes you lose money (profit:", "à l'Inventaire (coût :": "to the Inventory (cost:", "à l'Inventaire (une ligne par objet). Les ressources utilisées sont retirées de ton stock.": "to the Inventory (one line per item). The resources used are removed from your stock.", "← Retour à l'inventaire": "← Back to the inventory", "↩ Annuler la dernière session": "↩ Undo the last session", "↩ Retirer de la vente": "↩ Remove from sale", "⚙ Choisir mes bonus à suivre (": "⚙ Choose the bonuses to follow (", "⚠️ Les données de l'appareil qui reçoit sont remplacées.": "⚠️ The data of the receiving device is replaced.", "⚠️ Une restauration remplace les données de cet appareil.": "⚠️ A restore replaces this device's data.", "✍️ Donner mon avis": "✍️ Give my feedback", "✓ Tout crafté (": "✓ All crafted (", "✕ Fermer": "✕ Close", "✨ Actualiser les prix": "✨ Update prices", "Actualiser": "Update", "⬆️ Restaurer un fichier": "⬆️ Restore a file", "⬇ Glisse ici un objet de l'Inventaire : il ira dans l'Hôtel de vente": "⬇ Drag an Inventory item here: it will go to the Auction House", "⬇ Glisse ici un objet de l'Inventaire": "⬇ Drag an Inventory item here", "⬇️ Télécharger ma sauvegarde": "⬇️ Download my backup", "🎨 Une page ou un bouton peu pratique": "🎨 An impractical page or button", "🐞 Un bug ou une erreur de calcul": "🐞 A bug or a calculation error", "👍 Ce que tu aimes (ça aide aussi !)": "👍 What you like (it helps too!)", "👑 Top rentabilité": "👑 Top profitability", "💡 Une idée de fonctionnalité": "💡 A feature idea", "💾 Sauvegarde par fichier": "💾 File backup", "📋 Copier la liste": "📋 Copy the list", "📋 Copier le nom": "📋 Copy the name", "📋 Ctrl+V : colle ici le jet de l'objet": "📋 Ctrl+V: paste the item's roll here", "📋 Ctrl+V pour remplacer": "📋 Ctrl+V to replace", "📜 Mémo – Parchotage 100": "📜 Memo – Scroll crafting 100", "📱 Transférer vers un autre appareil": "📱 Transfer to another device", "🔗 Copier un lien de transfert": "🔗 Copy a transfer link", "🗑 Vider l'Atelier": "🗑 Empty the Workshop", "🗑 Vider le formulaire": "🗑 Clear the form", "🛒 Liste de courses": "🛒 Shopping list", "🧬 Génétons": "🧬 Genetons", "Génétons": "Genetons", "🧮 Calcul des quantités": "🧮 Quantity calculation", "Vider l'Atelier": "Empty the Workshop", "Vider le formulaire": "Clear the form", "Copier la liste": "Copy the list", "Décocher": "Uncheck", "Tout crafté": "All crafted", "Donner mon avis": "Give my feedback", "Ctrl+V pour remplacer": "Ctrl+V to replace", "Annuler": "Cancel", "Ajouter": "Add", "Moins": "Less", "Plus": "More", "Stock de": "Stock of", "Stock": "Stock", "Jet de l'objet": "Item roll", "Capture du jet": "Roll screenshot", "Aucun": "No", "Répartition": "Breakdown", "Gen": "Gen", "Retirer cet objet de la forgemagie": "Remove this item from forgemagic", "Glisse vers l'Inventaire quand il est crafté": "Drag to the Inventory once crafted", "Glisse vers l'Inventaire pour retirer de la vente": "Drag to the Inventory to remove from sale", "Clique pour agrandir": "Click to enlarge", "Ajouter une capture": "Add a screenshot", "Taxe": "Tax", "Frais": "Fees", "En vente": "For sale", "Bénéfice": "Profit", "Nom": "Name", "Prix": "Price", "Date": "Date", "Dashboard 🚀": "Dashboard 🚀", "(moy.)": "(avg.)", "ressources": "resources", "ressource": "resource", "Quantité vendue": "Quantity sold", "Semaine du": "Week of", "Mémo": "Memo", "Taxe de 2 %": "2 % tax", ". Elles disparaissent si tu vides ton navigateur ou changes d'appareil. Transfère-les par lien ou garde un fichier de sauvegarde.": ". They disappear if you clear your browser or change device. Transfer them with a link or keep a backup file.", ": les objets vont directement dans l'Inventaire, un par exemplaire, avec leur coût de craft (tu fixeras le prix de vente là-bas).": ": items go straight to the Inventory, one per copy, with their craft cost (you will set the selling price there).", ": prépare la liste de courses et marque les crafts au fur et à mesure.": ": prepare the shopping list and tick off crafts as you go.", "Do Mélée": "Melee Dmg", "Ré Dist": "Ranged Res", "Ré Mélée": "Melee Res", "Do Dist": "Ranged Dmg", "Do Arme": "Weapon Dmg", "Do So": "Spell Dmg", ". Un simple clic ouvre aussi un menu.": ". A simple click also opens a menu."};
   var RULES = [
     [/(^|\s)à (?=\d)/g, '$1at '],
     [/(^|\s)et (?=\d)/g, '$1and '],
