@@ -202,6 +202,9 @@
     border-radius: 10px; padding: 14px 18px; min-width: 140px;
   }
   .result .card { background: #232323; }
+  .sales-result { width: fit-content; max-width: 100%; }
+  .sales-result .card { min-width: 0; }
+  .sales-result .card .v { overflow-wrap: anywhere; }
   .card .k { font-size: 13px; color: var(--muted); margin-bottom: 2px; }
   .card .v { font-size: 26px; font-weight: 700; }
   .pos { color: var(--good); }
@@ -944,7 +947,7 @@
         <button data-period="week" class="active">Semaine</button>
         <button data-period="month">Mois</button>
       </div>
-      <div class="result">
+      <div class="result sales-result">
         <div class="card"><div class="k">Objets vendus</div><div class="v" id="dSoldCount">–</div></div>
         <div class="card"><div class="k">Bénéfices réalisés</div><div class="v" id="dSoldProfit">–</div></div>
       </div>
